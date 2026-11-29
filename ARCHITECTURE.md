@@ -59,7 +59,7 @@ The only interface is the phone-to-companion protocol: versioned binary messages
 
 | Decision ID | Decision | Rationale | Alternatives | Security impact | Status |
 |---|---|---|---|---|---|
-| DEC-001 | Repo public or private | Caleb decides visibility per project | Public (free branch protection) / private | Source-level assurance | OPEN |
+| DEC-001 | Public repo (Caleb, 2026-11-29): github.com/princedevcay/bluetooth-remote | Caleb decides visibility per project | Private | Branch protection and GitHub Actions are free, so SLSA source L2/L3 and hosted builds become possible; baseline record update waits for 0.2.0 | ANSWERED, baseline update pending |
 | DEC-002 | Stack | Recommended React Native phone app, Rust companion core with Swift and Windows shells | Flutter; Electron companion; two fully native companions | Memory safety, attack surface | OPEN |
 | DEC-003 | Signing for daily use | Free signing vs paid Apple Developer membership | Ad-hoc only | Accessibility permission stability, update trust | OPEN |
 | DEC-004 | Trusted Wi-Fi networks | Home only at first | All private networks | Exposure of LAN listener | OPEN |
