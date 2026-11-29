@@ -23,9 +23,37 @@ Non-goals: no cloud server, accounts, store listing, analytics, or use by anyone
 
 ## Setup and operation
 
-NOT BUILT. No code exists yet. Development is unlocked for the owner's own devices; releases and daily use are locked until a later approval. The stack is open (DEC-002).
+Slice 1 is built: the shared Rust core and the Mac companion, tested with a stand-in client. The phone app, Bluetooth, pairing, the menu bar and Windows are NOT BUILT yet. Releases and daily use are locked until a later approval.
 
-Checks that already work:
+Prerequisites: Rust (pinned in `rust-toolchain.toml`), macOS for the companion.
+
+Run the tests (includes the GATE-003 protocol security suite):
+
+```bash
+cargo test --workspace --release --features btremote-companion-mac/dev
+```
+
+Try it locally with the dev build (loopback only). Pin the stand-in client by hand, start the companion, then send commands from a second terminal:
+
+```bash
+cargo build --workspace --features btremote-companion-mac/dev
+```
+
+```bash
+target/debug/btremote-companion trust $(target/debug/btremote-devclient pubkey)
+```
+
+```bash
+target/debug/btremote-companion run
+```
+
+```bash
+target/debug/btremote-devclient send $(target/debug/btremote-companion pubkey | tail -1) status.get media.play_pause
+```
+
+Media, volume, slide and lock keys need macOS permission to post input events (`btremote-companion request-permission`). Without it they answer `permission_missing`. The audit log is at `~/Library/Logs/BluetoothRemote/audit-dev.log`.
+
+Design checks:
 
 ```bash
 python3 ~/.claude/skills/opskeep-project-gate/scripts/gate.py verify
@@ -37,6 +65,11 @@ python3 ~/.claude/skills/opskeep-elliot-design/scripts/validate_baseline.py secu
 
 ## Repository map
 
+- `core/`: protocol, Noise sessions, allow-list and rate limits (shared by every platform).
+- `companion-mac/`: macOS companion.
+- `devclient/`: development stand-in for the phone app.
+- `docs/`: change proposals (`pairing-change.md`).
+- `tools/elliot/`: vendored baseline validator (part of the trust base).
 - `client/`: brief and references, never edited.
 - `.opskeep/project-gate/`: sealed design decisions and tokens.
 - `security-baseline.yaml`, `SECURITY.md`, `ARCHITECTURE.md`, `GUI.md`: security and build records.
