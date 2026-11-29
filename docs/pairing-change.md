@@ -1,6 +1,6 @@
 # Proposed change CHG-001: how a phone gets paired
 
-Status: PROPOSED (needs owner approval as baseline 0.2.0 before pairing is built)  
+Status: Owner chose option B, typed 6-digit code (2026-11-29). Recorded as CHG-001 in baseline 0.2.0, waiting for approval.  
 Raised: 2026-11-29, during slice 1  
 Affects: CTL-AUTH-001, FLW-001, THR-002, PG-010
 
@@ -18,12 +18,12 @@ Done naively, that can be beaten. A person in Bluetooth range who sits in the mi
 | B. Typed 6-digit code with a PAKE | The laptop shows a random 6-digit code; the phone and laptop run SPAKE2 (RFC 9382) with it, then Noise with the result. | An attacker gets one guess per pairing window (1 in a million), then the window closes. | Medium. Adds a second crypto library on both sides. |
 | C. Matching-number check with a commitment | As written today, plus a commitment step. | Sound only if we design the commitment correctly ourselves. | Medium, and custom crypto. Not recommended. |
 
-**Recommendation:** A now. B can come later as a fallback for when the camera can't be used, as its own change.
+**Recommendation was A. Owner chose B** ("Typed keys", 2026-11-29). B is sound: SPAKE2 is a standard PAKE and the attacker gets one guess per window the owner opens. QR can be added later as its own change.
 
 ## What changes in the baseline (0.2.0)
 
-- CTL-AUTH-001: "pairing uses a QR code shown by the laptop (laptop public key + one-time 256-bit secret, 2-minute window, single use); the phone connects with Noise IKpsk2; only a successful handshake pins the phone key". Acceptance: pairing outside the window fails; a reused or wrong secret fails; a phone that never saw the QR cannot pair.
-- FLW-001 processing text to match.
+- CTL-AUTH-001: the laptop shows a random 6-digit code; the owner types it on the phone; SPAKE2 (RFC 9382) over the code keys a Noise XXpsk3 handshake; one attempt per 2-minute window; keys pinned only on success. Acceptance: pairing outside the window fails; a wrong code fails and closes the window; a relay in the middle cannot finish without the code.
+- FLW-001 processing text to match; new threat THR-018 (guessing the code or relaying during pairing).
 - The rest of the 0.2.0 update folds in: DEC-001 (public repo), DEC-002 (stack), and raising the SLSA source/build levels now that the public repo gets branch protection and GitHub Actions for free.
 
 ## Until approved

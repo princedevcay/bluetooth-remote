@@ -1,18 +1,18 @@
 # Security
 
-Status: APPROVED for development only (2026-11-29T05:46:26Z, approver Caleb)  
-Baseline version: 0.1.0  
+Status: REVIEW_REQUIRED (baseline 0.2.0; 0.1.0 was approved for development 2026-11-29T05:46:26Z)  
+Baseline version: 0.2.0  
 Canonical record: `security-baseline.yaml`  
 Owner: Caleb  
 Last reviewed: 2026-11-29
 
-This file is the human-readable view. `security-baseline.yaml` is authoritative. The design is approved for `development:owner-devices-only` (digest `66207c2942472256be02e5861f84ebaa09f56aff64867f228aec63b4b1fff5db`). Nothing is implemented or verified yet: every control is PLANNED and every gate NOT_YET_BUILT. The digest must be stored in a protected source (a GitHub variable) once the repository exists.
+This file is the human-readable view. `security-baseline.yaml` is authoritative. Baseline 0.2.0 is waiting for owner approval; it changes pairing to a typed code (CHG-001) and records the public repo and stack (CHG-002). Version 0.1.0 was approved for `development:owner-devices-only` (digest `66207c29...`, kept in the repo variable `APPROVED_BASELINE_DIGEST` until 0.2.0 is approved). Every control is still PLANNED in the record: slice 1 code exists but nothing is marked implemented or verified until evidence is recorded.
 
 ## Posture and scope
 
 - Risk: **HIGH / FULL**. One user, but the companion can type, move the pointer, open apps, receive files and shut the laptop down, and the laptop holds client credentials. Reachable by anyone in Bluetooth range or on the same Wi-Fi.
 - Proposed approval scope: `development:owner-devices-only`. Production (daily use on the work laptop) needs a later approval once DEC-003 is decided and the protocol tests pass.
-- Locks: development UNLOCKED (owner devices only), deployment LOCKED.
+- Locks: development LOCKED while 0.2.0 is reviewed (slice 1 was built under 0.1.0), deployment LOCKED.
 - Exclusions: no cloud, no accounts, no analytics, no shell commands, no AI.
 
 ## Assurance targets and standards
@@ -40,7 +40,7 @@ Lockfiles required; osv-scanner blocks HIGH and CRITICAL; weekly Dependabot upda
 | Control ID | Requirement (short) | Owner | Status | Evidence | Next step |
 |---|---|---|---|---|---|
 | CTL-GOV-001 | No code until baseline approved | Caleb | PLANNED | EVD-001 | Owner approval |
-| CTL-AUTH-001 | Own device keys; pairing only in a 2-minute window with 6-digit code check; lockout | Caleb | PLANNED | EVD-003 | Build + test |
+| CTL-AUTH-001 | Own device keys; typed 6-digit code through SPAKE2 into Noise XXpsk3, one attempt per 2-minute window; lockout (CHG-001) | Caleb | PLANNED | EVD-003 | Build + test after 0.2.0 approval |
 | CTL-AUTH-002 | Phone unlock before high-risk commands after 5 min in background | Caleb | PLANNED | EVD-003 | Build + test |
 | CTL-AUTHZ-001 | Fixed command list, groups enabled on laptop, risky groups off by default, https-only links, app IDs not paths | Caleb | PLANNED | EVD-003 | Build + test |
 | CTL-SES-001 | Fresh keys per connection, counters, no queued commands, stale power commands dropped | Caleb | PLANNED | EVD-003 | Build + test |
