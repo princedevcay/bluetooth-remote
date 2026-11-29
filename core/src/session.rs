@@ -17,6 +17,10 @@ const TAG_LEN: usize = 16;
 
 pub type PublicKey = [u8; 32];
 
+/// First byte of the first frame on a connection: which exchange the phone is starting.
+pub const MODE_SESSION: u8 = 0x01;
+pub const MODE_PAIR: u8 = 0x02;
+
 #[derive(Clone, Zeroize, ZeroizeOnDrop)]
 pub struct Keypair {
     private: [u8; 32],
@@ -81,6 +85,7 @@ impl InitiatorHandshake {
         let mut buf = vec![0u8; 256];
         let n = hs.write_message(&[PROTOCOL_VERSION], &mut buf).map_err(|_| SessionError::Handshake)?;
         buf.truncate(n);
+        buf.insert(0, MODE_SESSION);
         Ok((InitiatorHandshake { hs }, buf))
     }
 
@@ -101,6 +106,9 @@ impl InitiatorHandshake {
 /// Laptop side: read the phone's first message (fails unless it comes from the pinned phone key)
 /// and produce the reply.
 pub fn respond(local: &Keypair, pinned_phone: &PublicKey, first: &[u8]) -> Result<(Session, Vec<u8>), SessionError> {
+    let Some((&MODE_SESSION, first)) = first.split_first() else {
+        return Err(SessionError::Handshake);
+    };
     if first.len() > 256 {
         return Err(SessionError::Handshake);
     }
@@ -123,6 +131,10 @@ pub struct Session {
 }
 
 impl Session {
+    pub(crate) fn from_pairing(hs: snow::HandshakeState) -> Result<Session, SessionError> {
+        Session::from_handshake(hs)
+    }
+
     fn from_handshake(hs: snow::HandshakeState) -> Result<Session, SessionError> {
         let transport = hs.into_transport_mode().map_err(|_| SessionError::Handshake)?;
         Ok(Session { transport, sent: 0, received: 0 })

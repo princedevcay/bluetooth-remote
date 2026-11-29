@@ -23,7 +23,7 @@ Non-goals: no cloud server, accounts, store listing, analytics, or use by anyone
 
 ## Setup and operation
 
-Slice 1 is built: the shared Rust core and the Mac companion, tested with a stand-in client. The phone app, Bluetooth, pairing, the menu bar and Windows are NOT BUILT yet. Releases and daily use are locked until a later approval.
+Built so far: the shared Rust core (protocol, encryption, typed-code pairing), and the Mac companion, tested with a stand-in client. The phone app, Bluetooth, the menu bar and Windows are NOT BUILT yet. Releases and daily use are locked until a later approval.
 
 Prerequisites: Rust (pinned in `rust-toolchain.toml`), macOS for the companion.
 
@@ -33,22 +33,28 @@ Run the tests (includes the GATE-003 protocol security suite):
 cargo test --workspace --release --features btremote-companion-mac/dev
 ```
 
-Try it locally with the dev build (loopback only). Pin the stand-in client by hand, start the companion, then send commands from a second terminal:
+Try it locally with the dev build (loopback only). Open a pairing window, type the code shown into the stand-in client from a second terminal, then start the companion and send commands:
 
 ```bash
 cargo build --workspace --features btremote-companion-mac/dev
 ```
 
 ```bash
-target/debug/btremote-companion trust $(target/debug/btremote-devclient pubkey)
+target/debug/btremote-companion pair
 ```
+
+```bash
+target/debug/btremote-devclient pair 123456
+```
+
+(Use the code the companion shows. One attempt per window; a wrong code closes it.)
 
 ```bash
 target/debug/btremote-companion run
 ```
 
 ```bash
-target/debug/btremote-devclient send $(target/debug/btremote-companion pubkey | tail -1) status.get media.play_pause
+target/debug/btremote-devclient send status.get media.play_pause
 ```
 
 Media, volume, slide and lock keys need macOS permission to post input events (`btremote-companion request-permission`). Without it they answer `permission_missing`. The audit log is at `~/Library/Logs/BluetoothRemote/audit-dev.log`.

@@ -11,6 +11,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use btremote_core::frame::{self, FrameReader};
+use btremote_core::pairing::PhonePairing;
 use btremote_core::proto::{Body, Command, HOLD_CONFIRMED};
 use btremote_core::session::{InitiatorHandshake, Keypair, PublicKey, Session};
 
@@ -18,24 +19,32 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
-fn parse_key(s: &str) -> Option<PublicKey> {
-    let s = s.trim();
-    if s.len() != 64 || !s.is_ascii() {
-        return None;
-    }
-    let mut out = [0u8; 32];
-    for (i, b) in out.iter_mut().enumerate() {
-        *b = u8::from_str_radix(&s[i * 2..i * 2 + 2], 16).ok()?;
-    }
-    Some(out)
-}
-
-fn key_path() -> Result<PathBuf, String> {
+fn dir() -> Result<PathBuf, String> {
     let home = std::env::var_os("HOME").ok_or("HOME not set")?;
     let d = PathBuf::from(home).join("Library/Application Support/BluetoothRemote-devclient");
     fs::create_dir_all(&d).map_err(|e| e.to_string())?;
     fs::set_permissions(&d, fs::Permissions::from_mode(0o700)).map_err(|e| e.to_string())?;
-    Ok(d.join("client.key"))
+    Ok(d)
+}
+
+fn key_path() -> Result<PathBuf, String> {
+    Ok(dir()?.join("client.key"))
+}
+
+fn save_laptop(k: &PublicKey) -> Result<(), String> {
+    let mut f = fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(dir()?.join("laptop.pub"))
+        .map_err(|e| e.to_string())?;
+    f.write_all(k).map_err(|e| e.to_string())
+}
+
+fn load_laptop() -> Result<PublicKey, String> {
+    let b = fs::read(dir()?.join("laptop.pub")).map_err(|_| "not paired: run `btremote-devclient pair <code>` first")?;
+    b.as_slice().try_into().map_err(|_| "bad laptop.pub".to_string())
 }
 
 fn load_or_create() -> Result<Keypair, String> {
@@ -77,6 +86,24 @@ impl Link {
         }
     }
 
+    fn pair(addr: &str, me: Keypair, code: &str) -> Result<PublicKey, String> {
+        let mut s = TcpStream::connect(addr).map_err(|e| e.to_string())?;
+        s.set_read_timeout(Some(Duration::from_secs(10))).map_err(|e| e.to_string())?;
+        let (mut p, first) = PhonePairing::start(code, me).map_err(|e| format!("{e:?}"))?;
+        s.write_all(&frame::encode(&first)).map_err(|e| e.to_string())?;
+        let mut r = FrameReader::new();
+        loop {
+            let incoming = Self::read_frame(&mut s, &mut r).map_err(|_| "pairing failed (wrong code, or the window is closed)".to_string())?;
+            let (next, pinned) = p.step(&incoming).map_err(|_| "pairing failed (wrong code?)".to_string())?;
+            if let Some(m) = next {
+                s.write_all(&frame::encode(&m)).map_err(|e| e.to_string())?;
+            }
+            if let Some(k) = pinned {
+                return Ok(k);
+            }
+        }
+    }
+
     fn connect(addr: &str, me: &Keypair, laptop: &PublicKey) -> Result<Link, String> {
         let mut s = TcpStream::connect(addr).map_err(|e| e.to_string())?;
         s.set_read_timeout(Some(Duration::from_secs(5))).map_err(|e| e.to_string())?;
@@ -104,13 +131,20 @@ fn main() -> ExitCode {
                 println!("{}", hex(load_or_create()?.public()));
                 Ok(())
             }
+            Some("pair") => {
+                let code: String = args.get(1).ok_or("pair <6-digit code>")?.chars().filter(|c| !c.is_whitespace()).collect();
+                let laptop = Link::pair("127.0.0.1:47800", load_or_create()?, &code)?;
+                save_laptop(&laptop)?;
+                println!("paired with laptop {}", &hex(&laptop)[..12]);
+                Ok(())
+            }
             Some("send") => {
-                let laptop = args.get(1).and_then(|k| parse_key(k)).ok_or("send <laptop-pubkey-hex> <command>... [--hold]")?;
+                let laptop = load_laptop()?;
                 let hold = args.iter().any(|a| a == "--hold");
                 let me = load_or_create()?;
                 let mut link = Link::connect("127.0.0.1:47800", &me, &laptop)?;
                 println!("connected");
-                for name in args.iter().skip(2).filter(|a| *a != "--hold") {
+                for name in args.iter().skip(1).filter(|a| *a != "--hold") {
                     let code = match by_name(name) {
                         Some(c) => c.code(),
                         // Allow raw codes to test refusals: "raw:0x7f".
@@ -134,7 +168,7 @@ fn main() -> ExitCode {
                 }
                 Ok(())
             }
-            _ => Err("usage: btremote-devclient pubkey | send <laptop-pubkey-hex> <command>... [--hold]\ncommands: ".to_string()
+            _ => Err("usage: btremote-devclient pubkey | pair <code> | send <command>... [--hold]\ncommands: ".to_string()
                 + &Command::ALL.iter().map(|c| c.name()).collect::<Vec<_>>().join(" ")),
         }
     })();

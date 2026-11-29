@@ -81,6 +81,8 @@ pub fn describe(e: &AuditEvent) -> String {
         AuditEvent::Closed(r) => format!("closed reason={}", r.name()),
         AuditEvent::HandshakeFailed => "handshake_failed".into(),
         AuditEvent::LockoutStarted => "lockout_started minutes=5".into(),
+        AuditEvent::PairingFailed => "pairing_failed".into(),
+        AuditEvent::Paired => "paired".into(),
         AuditEvent::Command { name, group, status } => {
             format!("command name={name} group={} result={}", group.name(), status.name())
         }

@@ -15,7 +15,7 @@ Owner only, used while moving around a room, often during slides or media. One-h
 
 | Capability | Surface | Roles | Protocol contract | Status | States covered | Evidence | Limitation/next step |
 |---|---|---|---|---|---|---|---|
-| Pair phone and laptop | Settings sheet + companion pairing window | Owner | Pairing handshake (FLW-001) | NOT BUILT | waiting, code entry, mismatch, timeout, paired | NOT_YET_BUILT | Needs CTL-AUTH-001 |
+| Pair phone and laptop | Settings sheet + companion pairing window | Owner | Pairing handshake (FLW-001) | PARTIAL | waiting, code entry, mismatch, timeout, paired | NOT_YET_BUILT | Needs CTL-AUTH-001 |
 | Connection status pill | All remote tabs | Paired phone | Session state | NOT BUILT | connected BLE, connected Wi-Fi, reconnecting, not paired | NOT_YET_BUILT | |
 | Media controls | Media tab | Paired phone | `media.*` commands | PARTIAL | default, sending, disabled, error | NOT_YET_BUILT | |
 | Volume and mute | Media tab | Paired phone | `volume.*` | PARTIAL | same | NOT_YET_BUILT | |
@@ -30,7 +30,7 @@ Owner only, used while moving around a room, often during slides or media. One-h
 | Send file | Files tab | Paired phone, group enabled | `file.*` chunks | NOT BUILT | empty, sending, done, too large, failed with retry | NOT_YET_BUILT | Bluetooth limit 5 MB |
 | Companion menu | Menu bar / tray | Owner | Local only | NOT BUILT | waiting, connected, paused | NOT_YET_BUILT | |
 
-PARTIAL means: the Mac companion and protocol handle the command and the GATE-003 tests pass, verified with the dev stand-in client on 2026-11-29 (status worked; media, volume, slide and lock answered `permission_missing` because the test shell lacks macOS input permission, so key posting is not yet observed). No phone screen exists yet.
+PARTIAL means: the Mac companion and protocol handle it and the GATE-003 tests pass. Pairing (typed code, SPAKE2 + Noise XXpsk3) works end to end with the stand-in client and `btremote-companion pair` in the terminal (2026-11-29); the phone Settings sheet and the laptop pairing window UI are not built. For commands, verified with the dev stand-in client on 2026-11-29 (status worked; media, volume, slide and lock answered `permission_missing` because the test shell lacks macOS input permission, so key posting is not yet observed). No phone screen exists yet.
 
 ## Route and screen inventory
 

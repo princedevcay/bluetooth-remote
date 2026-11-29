@@ -50,7 +50,6 @@ pub fn pinned_phone() -> Result<Option<PublicKey>, KeyError> {
     }
 }
 
-#[cfg_attr(not(feature = "dev"), allow(dead_code))]
 pub fn set_pinned_phone(key: &PublicKey) -> Result<(), KeyError> {
     store::set(PINNED, key)
 }

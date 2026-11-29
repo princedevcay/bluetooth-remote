@@ -1,7 +1,6 @@
 #![allow(clippy::unwrap_used)]
 //! GATE-003 protocol security suite. Each test names the control it checks.
-//! Pairing tests (CTL-AUTH-001 pairing window and code) are not here yet: the pairing method is
-//! waiting on CHG-001 (see docs/pairing-change.md).
+//! Pairing tests (CTL-AUTH-001, CHG-001) are in pairing_security.rs.
 
 use std::time::{Duration, Instant};
 
@@ -51,7 +50,7 @@ impl World {
         let laptop = Keypair::generate().unwrap();
         let phone = Keypair::generate().unwrap();
         let now = Instant::now();
-        let conn = Connection::new(laptop.clone(), *phone.public(), now);
+        let conn = Connection::new(laptop.clone(), Some(*phone.public()), now);
         World {
             laptop,
             phone,
@@ -69,7 +68,7 @@ impl World {
     }
 
     fn reconnect(&mut self) {
-        self.conn = Connection::new(self.laptop.clone(), *self.phone.public(), self.now);
+        self.conn = Connection::new(self.laptop.clone(), Some(*self.phone.public()), self.now);
     }
 
     /// Run a full handshake as the paired phone and return its session.

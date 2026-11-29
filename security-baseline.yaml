@@ -1,6 +1,6 @@
 schema_version: "2.3"
 baseline_version: "0.2.0"
-record_digest: null
+record_digest: "0daddb7a655ceeacb8a1702c7fb574da4d3809aaec65abf1aad40f6011c35e61"
 project:
   id: "PRJ-BTREMOTE-001"
   name: "Bluetooth Remote"
@@ -64,10 +64,10 @@ risk:
     slsa_source_level: 1
     deviation_reason: "Personal tool, not distributed. Windows builds must be made on the Windows PC and iPhone builds in local Xcode, so releases are not built on a hosted platform (SLSA build L2). The repository is public (DEC-001), so GitHub Actions runs the checks and branch protection is available, but it is not switched on yet; SLSA source L2/L3 will be claimed only after the owner enables it and a CONFIG_INSPECTION evidence record shows it. Compensated by the local release gate, SBOM, checksums and single-owner review. Must be re-assessed before anyone other than the owner installs it."
 lifecycle:
-  status: "REVIEW_REQUIRED"
+  status: "APPROVED"
   production_posture: "ELIGIBLE_WHEN_APPROVED"
   spike_expires_at: null
-  development_lock: "LOCKED"
+  development_lock: "UNLOCKED"
   deployment_lock: "LOCKED"
 classification_levels: [PUBLIC, INTERNAL, CONFIDENTIAL, SENSITIVE, RESTRICTED]
 assets:
@@ -670,17 +670,17 @@ evidence:
     location: null
   - id: "EVD-005"
     type: "OWNER_APPROVAL"
-    status: "NOT_YET_BUILT"
-    observed_at: null
-    observer: null
-    location: null
+    status: "PASSED"
+    observed_at: "2026-11-29T06:09:15Z"
+    observer: "Caleb (owner), recorded by Claude Code"
+    location: "Claude Code chat 2026-11-29: \"Approved\", in reply to \"Do you approve baseline 0.2.0 for development\""
 monitoring:
   handoff:
     provider: "NONE"
     owner: "Caleb"
     configuration_status: "NOT_CONFIGURED"
     baseline_version: "0.2.0"
-    record_digest: null
+    record_digest: "0daddb7a655ceeacb8a1702c7fb574da4d3809aaec65abf1aad40f6011c35e61"
     environments: ["development", "production"]
     handed_off_at: null
     acknowledged_at: null
@@ -767,11 +767,11 @@ engineering:
   build_hardening: {status: "PLANNED", practice: "Rust release profile with overflow checks on and panic=abort; macOS hardened runtime; Android R8 minification with no debuggable release builds; iOS release builds without debugging entitlements"}
   file_handling: {status: "PLANNED", practice: "CTL-FILE-001: inbox folder only, safe names, size limits, quarantine marks, never auto-open"}
 approval:
-  decision: "PENDING"
-  approver: null
-  approved_at: null
-  baseline_version: null
-  record_digest: null
+  decision: "APPROVED"
+  approver: "Caleb (owner)"
+  approved_at: "2026-11-29T06:09:15Z"
+  baseline_version: "0.2.0"
+  record_digest: "0daddb7a655ceeacb8a1702c7fb574da4d3809aaec65abf1aad40f6011c35e61"
   scope: ["development:owner-devices-only"]
   expires_at: null
 changes:
