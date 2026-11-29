@@ -1,0 +1,43 @@
+{
+  "skill": "Opskeep-project-gate",
+  "version": "1.1.0",
+  "project": "Bluetooth Remote",
+  "status": "approved",
+  "approved_at": "2026-11-29T05:36:30Z",
+  "approval_method": "dashboard",
+  "implementation_authorized": false,
+  "next_gate": "opskeep-elliot-design",
+  "direction": {
+    "id": "A",
+    "name": "Friendly Remote"
+  },
+  "decisions": {
+    "confirmed": 18,
+    "inferred": 0,
+    "open": 0,
+    "blocking": 0,
+    "confirmed_explicitly": 18,
+    "confirmed_by_gate_approval": 0
+  },
+  "state_hash": "8ed6960a39a586b9",
+  "files": {
+    "PROJECT.md": "31d812289ab6053eb2352dddd6d3aaad7f7cff4138af15d9ede3f4d849652dbe",
+    "assumptions.md": "ffbc26f26710dd3f1964e0a21673f4df51c1be10f8e2611931a3be37829fb39e",
+    "decisions.yaml": "21b0c81cf95b704c815c9bb22d257e132b6daf52cc4f8eba7fccda78d82152cf",
+    "tokens.json": "debdb4680777b8e53ad5917bdca640fa4355806b394c8600d4ee5557ea7cab09",
+    "intake.yaml": "660cb77cb0c673dfb0b35bfb74ebedf4bc5b1802e370a0eb72bf3e522bed30f6",
+    "DESIGN.md": "5ddb4e105d79c31ec3dc573d4327b770050c39afd733056982095703e656576f",
+    "screens.md": "fbfac32918f5a664ff0c1833052fd27ceb57e8467bae01336c53f954106dcb3f",
+    "components.md": "bc7455f362d095c663abb31369ee9a478cc8472f9471192e526d85281329296e",
+    "responsive.md": "e5c50d9efe1c46133964d09f02a45f865bf0a01746d5c26d87ccd5634c41c85e",
+    "accessibility.md": "c6bdd635795e55b60838dcfd3fd7f17fd4dca3e72077f9a9dde64802e8ed3f07",
+    "state.json": "104e3fbc999e60da49866a8be88b140adb7c014cb18f440da45a22faff205d3d"
+  },
+  "history": [
+    {
+      "at": "2026-11-29T05:36:30Z",
+      "event": "approved",
+      "detail": "via dashboard"
+    }
+  ]
+}

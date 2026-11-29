@@ -1,0 +1,32 @@
+# Secrets and signing material: never commit
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.mobileprovision
+*.pem
+*.key
+
+# Release archive (backed up separately)
+release/archive/
+
+# Build output and dependencies
+node_modules/
+target/
+build/
+dist/
+*.apk
+*.aab
+*.ipa
+.expo/
+DerivedData/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/

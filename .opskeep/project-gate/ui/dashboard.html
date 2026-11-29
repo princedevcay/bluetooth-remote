@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bluetooth Remote Project Gate</title>
+<style>
+:root{
+  --bg:#f6f6f3;--panel:#ffffff;--ink:#16181d;--muted:#565d6b;--line:#dfe1e6;--line-strong:#c7cad2;
+  --accent:#2447b8;--accent-ink:#ffffff;--accent-soft:#e8edfb;
+  --ok:#0f6a3b;--ok-bg:#e3f3ea;--warn:#7a4700;--warn-bg:#fcefd6;--bad:#a11d12;--bad-bg:#fbe7e4;
+  --info:#28449a;--info-bg:#e8edfb;--neutral:#3f4652;--neutral-bg:#eceef1;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 6px 20px rgba(16,24,40,.05);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1115;--panel:#171a20;--ink:#eceef2;--muted:#a3aab8;--line:#2a2f39;--line-strong:#3a4150;
+  --accent:#8fb0ff;--accent-ink:#0b1020;--accent-soft:#1c2540;
+  --ok:#66d19a;--ok-bg:#12301f;--warn:#f2c26b;--warn-bg:#33270d;--bad:#ff9d92;--bad-bg:#3a1714;
+  --info:#a9c0ff;--info-bg:#1c2540;--neutral:#c5cad4;--neutral-bg:#232833;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.3);}}
+:root[data-theme="dark"]{
+  --bg:#0f1115;--panel:#171a20;--ink:#eceef2;--muted:#a3aab8;--line:#2a2f39;--line-strong:#3a4150;
+  --accent:#8fb0ff;--accent-ink:#0b1020;--accent-soft:#1c2540;
+  --ok:#66d19a;--ok-bg:#12301f;--warn:#f2c26b;--warn-bg:#33270d;--bad:#ff9d92;--bad-bg:#3a1714;
+  --info:#a9c0ff;--info-bg:#1c2540;--neutral:#c5cad4;--neutral-bg:#232833;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.3);}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+button,input,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;line-height:1.2;letter-spacing:-.01em}
+p{margin:0}
+[hidden]{display:none!important}
+.mono{font-family:var(--mono)}
+.eyebrow{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.hint,.why{color:var(--muted);font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+.btn{border:1px solid var(--line-strong);background:var(--panel);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:14px}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:not-allowed;filter:none}
+.link{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:13px}
+.link.on{color:var(--accent);font-weight:600}
+
+.pill{display:inline-block;font:600 11px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;padding:4px 7px;border-radius:999px;white-space:nowrap}
+.s-CONFIRMED{background:var(--ok-bg);color:var(--ok)}
+.s-INFERRED{background:var(--info-bg);color:var(--info)}
+.s-PROPOSED{background:var(--neutral-bg);color:var(--neutral)}
+.s-NEEDS_INPUT{background:var(--warn-bg);color:var(--warn)}
+.s-REJECTED{background:var(--bad-bg);color:var(--bad)}
+.s-SUPERSEDED{background:var(--neutral-bg);color:var(--muted);text-decoration:line-through}
+
+input[type=text],textarea{width:100%;padding:10px 12px;border:1px solid var(--line-strong);border-radius:8px;background:var(--panel)}
+textarea{resize:vertical;min-height:72px}
+
+.meter{height:8px;background:var(--neutral-bg);border-radius:99px;overflow:hidden}
+.meter>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s ease}
+
+.mini{display:block;width:100%;height:auto;border-radius:6px}
+
+.result{margin-top:14px;padding:14px;border:1px solid var(--line-strong);border-radius:10px;background:var(--panel)}
+.result h3{font-size:15px;margin-bottom:4px}
+.result textarea{font:12px/1.4 var(--mono);min-height:110px;margin:10px 0}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
+.head{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+.head h1{font-size:30px;margin-top:8px}
+.head .sub{color:var(--muted);margin-top:4px;max-width:64ch}
+.ready{min-width:260px;flex:1;max-width:420px}
+.ready .big{font:700 28px/1 var(--mono);display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.ready .big small{font:600 11px var(--mono);color:var(--muted);letter-spacing:.1em}
+.counts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.banner{border:1px solid var(--warn);background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.layout{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:1000px){.layout{grid-template-columns:minmax(0,1fr) 330px;align-items:start}}
+section.blk{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px;box-shadow:var(--shadow)}
+section.blk>h2{font:700 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:8px 16px;margin:0;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+@media (max-width:560px){.kv{grid-template-columns:1fr}.kv dt{margin-top:6px}}
+.trait{display:grid;grid-template-columns:110px 1fr 44px;gap:12px;align-items:center;font-size:14px;margin:8px 0}
+.trait b{font:600 13px var(--mono);text-align:right}
+.block-need{border-color:var(--warn)}
+.need{padding:14px 0;border-top:1px solid var(--line)}
+.need:first-of-type{border-top:0;padding-top:0}
+.need h3{font-size:16px;margin:6px 0}
+.opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));margin-top:10px}
+.opt{text-align:left;border:1.5px solid var(--line-strong);background:var(--panel);border-radius:10px;padding:10px 12px;cursor:pointer}
+.opt:hover{border-color:var(--accent);background:var(--accent-soft)}
+.opt b{display:block;font-size:14px}.opt small{color:var(--muted)}
+.area-h{font-size:15px;margin:18px 0 6px}
+.area-h:first-of-type{margin-top:0}
+ul.decs{list-style:none;margin:0;padding:0}
+.dec{padding:12px 0;border-top:1px solid var(--line)}
+.dec:first-child{border-top:0}
+.dec.muted{opacity:.55}
+.dec-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dec-head .id{font-size:12px;color:var(--muted)}
+.dec-title{font-weight:650;flex:1;min-width:160px}
+.dec-val{margin-top:4px}
+.dec-why{margin-top:2px;color:var(--muted);font-size:13px}
+.dec .row{margin-top:8px}
+.dec.changed{border-left:3px solid var(--accent);padding-left:12px;margin-left:-15px}
+.dirs{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.dir{border:1.5px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--panel)}
+.dir.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.dir-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dir-top h3{font-size:16px;flex:1}
+.dir .detail{font-size:13px;display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.dir .detail dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}
+.dir .detail dt{color:var(--muted)}.dir .detail dd{margin:0;text-align:right}
+.swatchrow{display:flex;gap:4px}.swatchrow i{width:18px;height:18px;border-radius:5px;border:1px solid var(--line)}
+table.found{width:100%;border-collapse:collapse;font-size:14px}
+table.found td{padding:7px 0;border-top:1px solid var(--line)}
+table.found td:first-child{color:var(--muted);width:42%}
+.risk{display:flex;gap:10px;font-size:14px;padding:6px 0}
+.rail{position:sticky;top:12px}
+@media (max-width:999px){.rail{position:static}}
+.gate{border:2px solid var(--warn);border-radius:14px;padding:18px;background:var(--panel);box-shadow:var(--shadow)}
+.gate.ok{border-color:var(--ok)}
+.gate .state{font:700 15px var(--mono);color:var(--warn);margin:8px 0 4px}
+.gate .fine{font-size:13px;color:var(--muted);margin-bottom:12px}
+.gate ul{margin:0 0 12px;padding-left:18px;font-size:13px;color:var(--warn)}
+.gate .btns{display:grid;gap:8px}
+.gate .btns .btn{padding:10px 14px}
+.gate textarea{margin:10px 0;min-height:64px}
+.confirm{border:1px solid var(--line-strong);background:var(--neutral-bg);border-radius:10px;padding:12px;font-size:13px;margin-top:10px;display:grid;gap:10px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>const DATA={"state": {"schema": "opskeep.project-gate/state@1", "project": {"name": "Bluetooth Remote", "slug": "bluetooth-remote", "one_liner": "Phone app that controls basic things on my laptop over Bluetooth.", "created": "2026-11-29"}, "intent": [{"label": "Product", "value": "Phone remote plus laptop companion"}, {"label": "Primary user", "value": "Caleb (own use)"}, {"label": "Usage", "value": "Quick commands while away from the laptop"}, {"label": "Primary job", "value": "Pause, volume, slides, lock without walking back"}, {"label": "Platform", "value": "Native phone app + laptop menu bar / tray program"}], "character": [{"trait": "Friendly", "score": 85}, {"trait": "Quick", "score": 95}, {"trait": "Minimal", "score": 70}, {"trait": "Technical", "score": 30}], "decisions": [{"id": "PG-001", "area": "strategy", "title": "Constraint", "status": "CONFIRMED", "confirmed_via": "interview", "value": "I cannot do simple things on my laptop (pause, volume, slides, lock) unless I walk back to it.", "rationale": "Confirmed in the workshop."}, {"id": "PG-002", "area": "strategy", "title": "The bet", "status": "PROPOSED", "value": "A phone remote is quicker than walking back to the laptop; a few weeks of build; watch how often I use it instead of getting up.", "rationale": "Not answered in the workshop; my proposal for a personal tool.", "depends_on": ["PG-001"]}, {"id": "PG-003", "area": "project", "title": "Personal tool first", "status": "CONFIRMED", "confirmed_via": "interview", "value": "Built for my own phone and laptop. No store listing, accounts or onboarding for strangers in v1.", "rationale": "Audience: just me."}, {"id": "PG-004", "area": "project", "title": "Native phone app plus laptop companion", "status": "CONFIRMED", "confirmed_via": "interview", "value": "A native phone app, and a small companion program on the laptop that receives and runs the commands.", "rationale": "Platform: native app. A laptop side is required for any Bluetooth remote."}, {"id": "PG-005", "area": "project", "title": "Phone platform", "status": "NEEDS_INPUT", "question": "Which phone must the app run on first?", "rationale": "iPhone limits apps to Bluetooth Low Energy and needs a Mac with Xcode to build; Android is simpler to sideload for personal use.", "options": [{"value": "android", "label": "Android", "hint": "Sideload the APK, no store needed"}, {"value": "iphone", "label": "iPhone", "hint": "Built in Xcode on this Mac; free signing expires every 7 days"}, {"value": "both", "label": "Both", "hint": "One cross-platform app (for example React Native or Flutter)"}]}, {"id": "PG-006", "area": "project", "title": "Laptop platform", "status": "NEEDS_INPUT", "question": "Which laptop must it control first?", "rationale": "Each system needs its own companion build; Windows builds are made on the Windows PC.", "options": [{"value": "mac", "label": "Mac", "hint": "This Intel MacBook"}, {"value": "windows", "label": "Windows", "hint": "Built and tested on the Windows PC"}, {"value": "both", "label": "Mac and Windows", "hint": "Same companion, two builds"}]}, {"id": "PG-007", "area": "project", "title": "Controls in v1", "status": "NEEDS_INPUT", "question": "Which controls go into the first version?", "rationale": "Each control is a permission the laptop program needs, so the first version should hold only what you use.", "options": [{"value": "basics", "label": "Basics", "hint": "Play/pause/next, volume and mute, slides next/back, lock, battery status"}, {"value": "basics_pointer", "label": "Basics plus touchpad and typing", "hint": "Adds mouse and keyboard control; needs accessibility permission on the laptop"}, {"value": "all", "label": "Everything", "hint": "Also sleep/shut down, brightness, open apps, send files"}]}, {"id": "PG-008", "area": "ux", "title": "Bluetooth first, Wi-Fi as backup", "status": "CONFIRMED", "confirmed_via": "interview", "value": "Connects over Bluetooth Low Energy by default; falls back to the same Wi-Fi network when Bluetooth drops or is out of range.", "rationale": "Answer: Bluetooth with Wi-Fi backup. BLE works on both Android and iPhone."}, {"id": "PG-009", "area": "ux", "title": "Menu bar / tray companion", "status": "INFERRED", "value": "The laptop program lives in the menu bar (Mac) or system tray (Windows), starts at login, shows which phone is connected and has a one-click Disconnect and Pause remote.", "rationale": "It must be always on but stay out of the way.", "depends_on": ["PG-004"]}, {"id": "PG-010", "area": "ux", "title": "One-time pairing with a code", "status": "PROPOSED", "value": "First connection shows a 6-digit code (or QR) on the laptop that you confirm on the phone; after that only that paired phone is accepted. Security details are set in the Elliot gate.", "rationale": "Anyone nearby with Bluetooth must not be able to control the laptop.", "depends_on": ["PG-004"]}, {"id": "PG-011", "area": "ux", "title": "Big one-handed remote screen", "status": "INFERRED", "value": "Large buttons in thumb reach, haptic tap on every command, usable without looking closely.", "rationale": "Used while moving around the room."}, {"id": "PG-012", "area": "screens", "title": "Bottom tabs by mode", "status": "INFERRED", "value": "Bottom tabs for each group of controls (for example Media, Slides, Mouse), plus a small Settings screen for pairing.", "rationale": "Keeps each mode a single uncluttered screen.", "depends_on": ["PG-007"]}, {"id": "PG-013", "area": "ux", "title": "Confirm only risky commands", "status": "PROPOSED", "value": "Media, volume, slides and lock act instantly; sleep and shut down need press-and-hold. Every command shows a short result toast.", "rationale": "Most commands are harmless; turning the laptop off is not.", "depends_on": ["PG-007"]}, {"id": "PG-014", "area": "ux", "title": "Connection status always visible", "status": "INFERRED", "value": "A status pill at the top (Connected via Bluetooth / Wi-Fi / Reconnecting) and automatic reconnect when the app opens.", "rationale": "A remote that silently does nothing is the worst failure.", "depends_on": ["PG-008"]}, {"id": "PG-015", "area": "users", "title": "Main job: quick one-tap commands", "status": "PROPOSED", "value": "Fire short commands quickly; no reading, searching or managing records.", "rationale": "You left this to me; it follows from the constraint."}, {"id": "PG-016", "area": "visual", "title": "Friendly, elevated, blue", "status": "CONFIRMED", "confirmed_via": "interview", "value": "Friendly look, soft raised cards, blue accent.", "rationale": "Picked in the workshop."}, {"id": "PG-017", "area": "visual", "title": "Theme follows the phone", "status": "PROPOSED", "value": "Light and dark themes, following the phone's setting; dark is comfortable in dim rooms during slides.", "rationale": "Theme not answered."}, {"id": "PG-018", "area": "accessibility", "title": "WCAG 2.2 AA baseline", "status": "INFERRED", "value": "4.5:1 text contrast, 48px minimum touch targets, labelled buttons for screen readers, haptics as well as visuals.", "rationale": "Always applies."}], "conflicts": [], "directions": [{"id": "A", "name": "Friendly Remote", "tagline": "Soft cards, big blue buttons, one tab per mode.", "fit": "Matches what you picked: friendly, raised cards and blue. Easy to hit the right button while walking around.", "tradeoffs": "Rounded cards take space, so each mode shows fewer buttons per screen.", "preview": {"nav": "tabs", "density": 1, "radius": 18, "surface": "elevated", "palette": {"bg": "#f4f8ff", "surface": "#ffffff", "accent": "#2563eb", "ink": "#1c2333", "line": "#dbe6f7"}}, "foundation": {"Theme": "Follows phone (light and dark)", "Navigation": "Bottom tabs per mode", "Content width": "Full phone width", "Density": "Low, big targets", "Corner radius": "18px", "Typography": "Plus Jakarta Sans", "Primary interaction": "Large tap buttons + touchpad area", "Mobile strategy": "Phone only", "Animation": "Gentle press feedback", "Icons": "Phosphor"}, "tokens": {"color": {"bg": "#f4f8ff", "surface": "#ffffff", "border": "#dbe6f7", "text": "#1c2333", "muted": "#556079", "primary": "#2563eb", "primary_contrast": "#ffffff", "success": "#0f6a3b", "warning": "#7a4700", "danger": "#a11d12"}, "color_dark": {"bg": "#0f1420", "surface": "#182033", "border": "#2a3550", "text": "#e8edf7", "muted": "#9fabc4", "primary": "#7aa7ff", "primary_contrast": "#0a1224", "success": "#66d19a", "warning": "#f2c26b", "danger": "#ff9d92"}, "radius": {"sm": 10, "md": 18, "lg": 28}, "font": {"sans": "Plus Jakarta Sans, system-ui, sans-serif", "mono": "ui-monospace, Menlo, monospace"}, "space": {"unit": 4}, "density": {"button_height": 64}}}, {"id": "B", "name": "Pocket Console", "tagline": "Dark, flat and high contrast for dim rooms.", "fit": "Best if you mostly use it during slides or films in the dark; no bright screen in your hand.", "tradeoffs": "Less friendly than you asked for; dark-only feels heavy in daylight.", "why_not": "You picked friendly and elevated, not a dark console look.", "preview": {"nav": "tabs", "density": 2, "radius": 8, "surface": "flat", "mono": true, "palette": {"bg": "#0f1216", "surface": "#171b21", "accent": "#4cc2ff", "ink": "#e6e9ee", "line": "#2a313a"}}, "foundation": {"Theme": "Dark only", "Navigation": "Bottom tabs per mode", "Content width": "Full phone width", "Density": "Medium", "Corner radius": "8px", "Typography": "IBM Plex Sans", "Primary interaction": "Grid of square buttons", "Mobile strategy": "Phone only", "Animation": "Functional only", "Icons": "Lucide"}, "tokens": {"color": {"bg": "#0f1216", "surface": "#171b21", "border": "#2a313a", "text": "#e6e9ee", "muted": "#9aa3b2", "primary": "#4cc2ff", "primary_contrast": "#06121a", "success": "#66d19a", "warning": "#f2c26b", "danger": "#ff9d92"}, "radius": {"sm": 4, "md": 8, "lg": 12}, "font": {"sans": "IBM Plex Sans, system-ui, sans-serif", "mono": "ui-monospace, Menlo, monospace"}, "space": {"unit": 4}, "density": {"button_height": 56}}}, {"id": "C", "name": "One Screen", "tagline": "Everything on a single screen, no tabs.", "fit": "Fastest if v1 stays at the basics: open the app and every button is already there.", "tradeoffs": "Gets crowded once touchpad or typing are added; would need tabs later anyway.", "why_not": "Breaks down as soon as touchpad or more controls are added.", "preview": {"nav": "none", "density": 2, "radius": 12, "surface": "open", "palette": {"bg": "#ffffff", "surface": "#f3f5f9", "accent": "#1d4ed8", "ink": "#111827", "line": "#e2e6ee"}}, "foundation": {"Theme": "Light first", "Navigation": "None, single screen", "Content width": "Full phone width", "Density": "Medium", "Corner radius": "12px", "Typography": "Inter", "Primary interaction": "Grouped buttons on one screen", "Mobile strategy": "Phone only", "Animation": "Minimal", "Icons": "Lucide"}, "tokens": {"color": {"bg": "#ffffff", "surface": "#f3f5f9", "border": "#e2e6ee", "text": "#111827", "muted": "#4b5563", "primary": "#1d4ed8", "primary_contrast": "#ffffff", "success": "#0f6a3b", "warning": "#7a4700", "danger": "#a11d12"}, "radius": {"sm": 6, "md": 12, "lg": 18}, "font": {"sans": "Inter, system-ui, sans-serif", "mono": "ui-monospace, Menlo, monospace"}, "space": {"unit": 4}, "density": {"button_height": 56}}}], "selected_direction": null, "risks": [{"id": "R-01", "severity": "high", "text": "A remote that runs commands on the laptop is an open door if pairing is weak; anyone nearby must be locked out. Elliot gate must cover this."}, {"id": "R-02", "severity": "med", "text": "iPhone allows only Bluetooth Low Energy, and the Mac and Windows BLE stacks behave differently; connection reliability needs early testing on the real devices."}, {"id": "R-03", "severity": "med", "text": "Touchpad and typing need accessibility permission on Mac (and input injection on Windows), which macOS asks for again after updates."}, {"id": "R-04", "severity": "low", "text": "Wi-Fi backup opens a network port on the laptop, so it must only accept the paired phone."}], "assumptions": [{"id": "AS-01", "text": "One phone paired to one laptop at a time in v1."}, {"id": "AS-02", "text": "No cloud server or account: phone and laptop talk directly."}, {"id": "AS-03", "text": "The laptop is awake and the companion is running when you want to control it (no wake from sleep in v1)."}], "gate": {"status": "not_approved", "history": []}, "strategy": {"constraint": {"statement": "I cannot do simple things on my laptop (pause, volume, slides, lock) unless I walk back to it.", "evidence": ""}, "forces": {"push": "Getting up and walking to the laptop to pause, change volume or move a slide.", "pull": "Do it from the phone already in my hand.", "anxiety": "Someone else nearby taking control of the laptop; the connection dropping mid-use.", "habit": "Walking back to the laptop, or using a separate clicker for slides."}, "existing_assets": ["Bluetooth built into the phone and the laptop", "The laptop's own media, volume and lock shortcuts, which the companion can trigger", "Desktop app experience from Pulp Screen and the PDF editor"], "bet": {"belief": "a phone remote is quicker than walking back to the laptop", "wager": "a few weeks", "expected_outcome": "I control media, slides and lock from anywhere in the room", "leading_indicator": "how often I use the remote instead of getting up (time saved)"}, "outcomes": ["I no longer walk back to the laptop for pause, volume, slides or lock", "Only my own phone can control the laptop"]}}, "base_hash": "dc8aae97dca777ac"};</script>
+<script>
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+function lum(hex) {
+  const h = String(hex).replace('#', '');
+  const f = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+  const v = [0, 2, 4].map(i => parseInt(f.substr(i, 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4));
+  return .2126 * v[0] + .7152 * v[1] + .0722 * v[2];
+}
+
+/* Wireframe preview drawn from a small spec: nav, density(1-3), radius, surface, palette, serif/mono, title */
+function miniPreview(s) {
+  s = s || {};
+  const P = Object.assign({bg:'#f6f7f9', surface:'#ffffff', accent:'#2f6feb', ink:'#1b1f24', line:'#dfe3e8'}, s.palette || {});
+  const W = 200, H = 125;
+  const r = Math.max(0, Math.min(s.radius == null ? 6 : s.radius, 14));
+  const nav = s.nav || 'top', dens = s.density || 2, surf = s.surface || 'flat';
+  const f = (x, y, w, h, fill, o) => {
+    o = o || {};
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r || 0}" fill="${fill}"` +
+      (o.stroke ? ` stroke="${o.stroke}" stroke-width="1"` : '') + (o.op != null ? ` opacity="${o.op}"` : '') + '/>';
+  };
+  let g = f(0, 0, W, H, P.bg, {r: 6});
+  let x0 = 10, y0 = 10, x1 = W - 10, y1 = H - 10;
+  if (nav === 'sidebar') {
+    g += f(0, 0, 36, H, P.surface, {stroke: P.line}) + f(8, 10, 10, 10, P.accent, {r: 3});
+    for (let i = 0; i < 5; i++) g += f(8, 30 + i * 13, 20, 5, P.ink, {r: 2, op: i === 1 ? .9 : .25});
+    x0 = 46;
+  } else if (nav === 'top') {
+    g += f(0, 0, W, 18, P.surface, {stroke: P.line}) + f(8, 5, 8, 8, P.accent, {r: 3});
+    for (let i = 0; i < 3; i++) g += f(60 + i * 22, 7, 16, 4, P.ink, {r: 2, op: i === 0 ? .9 : .25});
+    y0 = 26;
+  } else if (nav === 'tabs') {
+    g += f(0, H - 20, W, 20, P.surface, {stroke: P.line});
+    for (let i = 0; i < 4; i++) g += f(24 + i * 40, H - 13, 10, 6, i === 0 ? P.accent : P.ink, {r: 2, op: i === 0 ? 1 : .3});
+    y1 = H - 28;
+  }
+  const font = s.serif ? 'Georgia,serif' : (s.mono ? 'ui-monospace,Menlo,monospace' : 'system-ui,sans-serif');
+  g += `<text x="${x0}" y="${y0 + 11}" font-family="${font}" font-size="12" font-weight="700" fill="${P.ink}">${esc((s.title || 'Aa').slice(0, 14))}</text>`;
+  g += f(x1 - 26, y0 + 1, 26, 10, P.accent, {r: Math.min(r, 5)});
+  const cy = y0 + 20, ch = y1 - cy;
+  if (dens === 3) {
+    const n = Math.max(3, Math.floor(ch / 11));
+    for (let i = 0; i < n; i++) {
+      const y = cy + i * 11;
+      g += f(x0, y, x1 - x0, 9, i === 0 ? P.line : P.surface, {r: Math.min(r, 3), stroke: P.line});
+      g += f(x0 + 4, y + 3, 18 + ((i * 7) % 14), 3, P.ink, {r: 1, op: .55}) + f(x0 + 70, y + 3, 24, 3, P.ink, {r: 1, op: .25});
+      g += f(x1 - 24, y + 3, 14, 3, P.accent, {r: 1, op: i % 2 ? .5 : .9});
+    }
+  } else {
+    const cols = dens === 2 ? 3 : 2, gap = dens === 2 ? 6 : 10, rows = dens === 2 ? 2 : 1;
+    const cw = (x1 - x0 - gap * (cols - 1)) / cols, h = (ch - (rows - 1) * gap) / rows;
+    for (let rr = 0; rr < rows; rr++) for (let c = 0; c < cols; c++) {
+      const x = x0 + c * (cw + gap), y = cy + rr * (h + gap);
+      if (surf === 'elevated') g += f(x, y + 2, cw, h, '#000', {r: r, op: .12}) + f(x, y, cw, h, P.surface, {r: r});
+      else if (surf === 'open') g += f(x, y, cw, 2, P.ink, {op: .6});
+      else g += f(x, y, cw, h, P.surface, {r: r, stroke: P.line});
+      g += f(x + 6, y + 8, cw * .5, 3, P.ink, {r: 1, op: .7}) + f(x + 6, y + 15, cw * .75, 3, P.ink, {r: 1, op: .25});
+      if (h > 34) g += f(x + 6, y + h - 14, cw * .3, 6, P.accent, {r: Math.min(r, 3)});
+    }
+  }
+  return `<svg class="mini" viewBox="0 0 ${W} ${H}" role="img" aria-label="Layout preview">${g}</svg>`;
+}
+
+/* Result hand-off: always selectable text + copy + download, because sandboxes may block either. */
+function resultPanel(obj, o) {
+  const txt = JSON.stringify(obj);
+  return `<section class="result" aria-live="polite"><h3>${esc(o.title)}</h3><p class="hint">${esc(o.lead)}</p>` +
+    `<textarea id="result-json" readonly rows="6" aria-label="Response to paste back to Claude">${esc(txt)}</textarea>` +
+    `<div class="row"><button type="button" class="btn primary" data-a="copy">Copy</button>` +
+    `<button type="button" class="btn" data-a="download" data-f="${esc(o.filename)}">Download .json</button></div>` +
+    `<p class="hint" id="copy-hint" style="margin-top:8px"></p></section>`;
+}
+function hintMsg(m) { const e = $('#copy-hint'); if (e) e.textContent = m; }
+async function copyResult() {
+  const t = $('#result-json'); if (!t) return;
+  try { await navigator.clipboard.writeText(t.value); hintMsg('Copied. Paste it back to Claude.'); }
+  catch (e) { t.focus(); t.select(); try { document.execCommand('copy'); hintMsg('Copied. Paste it back to Claude.'); } catch (_) { hintMsg('Select the text above and copy it.'); } }
+}
+function downloadResult(name) {
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([$('#result-json').value], {type: 'application/json'}));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    hintMsg('Downloaded. If nothing saved, copy the text instead.');
+  } catch (e) { hintMsg('Download is blocked here. Copy the text instead.'); }
+}
+
+</script>
+<script>
+const S = DATA.state, H = DATA.base_hash, KEY = 'pg-dash:' + H;
+const LABEL = {CONFIRMED:'Confirmed', INFERRED:'Inferred', PROPOSED:'Proposed', NEEDS_INPUT:'Needs input', REJECTED:'Rejected', SUPERSEDED:'Superseded'};
+const AREAS = [['strategy','The problem & the bet'],['project','Project'],['users','Users & jobs'],['ux','UX decisions'],['screens','Screen architecture'],['visual','Visual direction'],['responsive','Responsive strategy'],['accessibility','Accessibility']];
+const W = {CONFIRMED:1, INFERRED:.75, PROPOSED:.5, NEEDS_INPUT:0, REJECTED:0};
+
+let edits = {}, selDir = S.selected_direction || null, notes = '', editing = null, confirming = false, result = null;
+const openDirs = new Set();
+(function () { const s = store.get(KEY); if (s) { edits = s.edits || {}; selDir = s.selDir || selDir; notes = s.notes || ''; } })();
+const persist = () => store.set(KEY, {edits, selDir, notes});
+
+const eff = d => Object.assign({}, d, edits[d.id] || {});
+const decs = () => S.decisions.map(eff);
+function counts() { const c = {CONFIRMED:0,INFERRED:0,PROPOSED:0,NEEDS_INPUT:0,REJECTED:0,SUPERSEDED:0}; decs().forEach(d => c[d.status]++); return c; }
+function readiness(c) {
+  const active = c.CONFIRMED + c.INFERRED + c.PROPOSED + c.NEEDS_INPUT + c.REJECTED;
+  if (!active) return 0;
+  return Math.round(Object.keys(W).reduce((s, k) => s + W[k] * c[k], 0) / active * 100);
+}
+function conflicts() {
+  const m = Object.fromEntries(decs().map(d => [d.id, d])), live = x => x && !['REJECTED', 'SUPERSEDED'].includes(x.status);
+  return (S.conflicts || []).filter(c => live(m[c.a]) && live(m[c.b]));
+}
+function blockers() {
+  const c = counts(), b = [];
+  if (c.NEEDS_INPUT) b.push(`${c.NEEDS_INPUT} decision${c.NEEDS_INPUT > 1 ? 's' : ''} still need your input`);
+  if (c.REJECTED) b.push(`${c.REJECTED} rejected: use Request Changes so I can replace ${c.REJECTED > 1 ? 'them' : 'it'}`);
+  const cf = conflicts().length; if (cf) b.push(`${cf} unresolved conflict${cf > 1 ? 's' : ''}`);
+  if (!selDir) b.push('Pick a design direction');
+  return b;
+}
+const pill = s => `<span class="pill s-${s}">${LABEL[s]}</span>`;
+const dirName = id => (S.directions.find(x => x.id === id) || {}).name || '';
+
+/* ---------- pieces ---------- */
+function header(c, pct) {
+  return `<div class="head"><div><div class="eyebrow">Opskeep · Project Gate</div><h1>${esc(S.project.name)}</h1>` +
+    (S.project.one_liner ? `<p class="sub">${esc(S.project.one_liner)}</p>` : '') + `</div>` +
+    `<div class="ready"><div class="big"><span>${pct}%</span><small>READY</small></div>` +
+    `<div class="meter" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>` +
+    `<div class="counts">${['CONFIRMED','INFERRED','PROPOSED','NEEDS_INPUT'].map(k => `<span class="pill s-${k}">${c[k]} ${LABEL[k].toLowerCase()}</span>`).join('')}` +
+    `<span class="pill ${conflicts().length ? 's-REJECTED' : 's-PROPOSED'}">${conflicts().length} conflicts</span></div></div></div>`;
+}
+function reopenBanner() {
+  const g = S.gate || {};
+  if (g.status !== 'reopened' || !(g.reopened || []).length) return '';
+  return `<div class="banner"><b>Reopened.</b> ${g.reopened.length} decision${g.reopened.length > 1 ? 's' : ''} affected by a change (${esc(g.reopened.join(', '))}). Everything else stays as approved.</div>`;
+}
+function strategyBlock() {
+  const st = S.strategy; if (!st) return '';
+  const c = st.constraint || {}, b = st.bet || {}, f = st.forces || {};
+  const rejected = S.directions.filter(x => x.id !== selDir);
+  const forces = ['push', 'pull', 'anxiety', 'habit'].filter(k => f[k]);
+  return `<section class="blk"><h2>The problem &amp; the bet</h2>` +
+    `<p style="font-size:17px;font-weight:650;margin:0 0 6px">${esc(c.statement || '')}</p>` +
+    (c.evidence ? `<p class="hint" style="margin:0 0 14px">Evidence: ${esc(c.evidence)}</p>` : '<p class="hint" style="margin:0 0 14px">No evidence recorded yet.</p>') +
+    (forces.length ? `<dl class="kv">${forces.map(k => `<dt>${k[0].toUpperCase() + k.slice(1)}</dt><dd>${esc(f[k])}</dd>`).join('')}</dl>` : '') +
+    `<h3 class="area-h">Already working or existing</h3><p style="margin:0">${(st.existing_assets || []).map(esc).join('; ')}</p>` +
+    `<h3 class="area-h">The bet</h3><p style="margin:0">We believe ${esc(b.belief || '')}, so we are betting <b>${esc(b.wager || '')}</b> that this produces ${esc(b.expected_outcome || '')}. We will watch ${esc(b.leading_indicator || '')}.</p>` +
+    `<h3 class="area-h">Outcomes</h3><ul style="margin:0;padding-left:18px">${(st.outcomes || []).map(o => `<li>${esc(o)}</li>`).join('')}</ul>` +
+    (rejected.length ? `<h3 class="area-h">Paths considered${selDir ? ' and not chosen' : ''}</h3><ul style="margin:0;padding-left:18px">${rejected.map(x => `<li><b>${esc(x.name)}</b>: ${esc(x.why_not || x.tradeoffs)}</li>`).join('')}</ul>` : '') +
+    `</section>`;
+}
+function intentBlock() {
+  return `<section class="blk"><h2>Project intent</h2><dl class="kv">${(S.intent || []).map(r => `<dt>${esc(r.label)}</dt><dd>${esc(r.value)}</dd>`).join('')}</dl></section>`;
+}
+function characterBlock() {
+  if (!(S.character || []).length) return '';
+  return `<section class="blk"><h2>Product character</h2>${S.character.map(t =>
+    `<div class="trait"><span>${esc(t.trait)}</span><div class="meter" role="img" aria-label="${esc(t.trait)} ${t.score} percent"><i style="width:${t.score}%"></i></div><b>${t.score}%</b></div>`).join('')}</section>`;
+}
+function needBlock() {
+  const ns = decs().filter(d => d.status === 'NEEDS_INPUT');
+  if (!ns.length) return '';
+  return `<section class="blk block-need"><h2>Blocking decisions · ${ns.length}</h2>${ns.map(d => `<div class="need"><span class="pill s-NEEDS_INPUT">Needs input</span> <span class="mono hint">${d.id}</span>` +
+    `<h3>${esc(d.question || d.title)}</h3>${d.rationale ? `<p class="hint">${esc(d.rationale)}</p>` : ''}` +
+    (d.reopened_because ? `<p class="hint">Reopened: ${esc(d.reopened_because)}</p>` : '') +
+    (d.options && d.options.length
+      ? `<div class="opts">${d.options.map(o => `<button type="button" class="opt" data-a="choose" data-id="${d.id}" data-v="${esc(o.value)}" data-l="${esc(o.label)}"><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</button>`).join('')}</div>`
+      : `<textarea id="ed-${d.id}" placeholder="Your answer" aria-label="${esc(d.title)}"></textarea><button type="button" class="btn primary sm" data-a="save-free" data-id="${d.id}">Save answer</button>`) +
+    `</div>`).join('')}</section>`;
+}
+function actions(d, changed) {
+  const b = (a, l, cls) => `<button type="button" class="btn sm ${cls || ''}" data-a="${a}" data-id="${d.id}">${l}</button>`;
+  let r = '';
+  if (d.status === 'INFERRED' || d.status === 'PROPOSED') r = b('confirm', 'Confirm', 'primary') + b('edit', 'Change') + b('reject', 'Reject', 'danger');
+  else if (d.status === 'CONFIRMED') r = b('edit', 'Change') + (changed ? b('reset', 'Undo') : '');
+  else if (d.status === 'REJECTED') r = b('reset', 'Reconsider');
+  return r ? `<div class="row">${r}</div>` : '';
+}
+function editor(d) {
+  return `<div class="row" style="align-items:stretch;flex-direction:column;gap:8px;margin-top:8px">` +
+    (d.options && d.options.length ? `<div class="opts">${d.options.map(o => `<button type="button" class="opt" data-a="choose" data-id="${d.id}" data-v="${esc(o.value)}" data-l="${esc(o.label)}"><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</button>`).join('')}</div>` : '') +
+    `<textarea id="ed-${d.id}" aria-label="Edit ${esc(d.title)}">${esc(d.value)}</textarea>` +
+    `<div class="row"><button type="button" class="btn primary sm" data-a="save-edit" data-id="${d.id}">Save change</button><button type="button" class="btn sm" data-a="cancel-edit">Cancel</button></div></div>`;
+}
+function decRow(d) {
+  const changed = !!edits[d.id];
+  return `<li class="dec ${d.status === 'SUPERSEDED' ? 'muted' : ''} ${changed ? 'changed' : ''}" id="${d.id}"><div class="dec-head"><span class="mono id">${d.id}</span><span class="dec-title">${esc(d.title)}</span>${pill(d.status)}</div>` +
+    `<div class="dec-val">${esc(d.value)}</div>${d.rationale ? `<div class="dec-why">${esc(d.rationale)}</div>` : ''}` +
+    (editing === d.id ? editor(d) : actions(d, changed)) + `</li>`;
+}
+function decisionsBlock() {
+  const all = decs().filter(d => d.status !== 'NEEDS_INPUT');
+  const html = AREAS.map(([k, label]) => {
+    const rows = all.filter(d => d.area === k && d.status !== 'SUPERSEDED');
+    return rows.length ? `<h3 class="area-h">${label}</h3><ul class="decs">${rows.map(decRow).join('')}</ul>` : '';
+  }).join('');
+  const sup = all.filter(d => d.status === 'SUPERSEDED');
+  return `<section class="blk"><h2>Decisions</h2>${html}${sup.length ? `<h3 class="area-h">Superseded</h3><ul class="decs">${sup.map(decRow).join('')}</ul>` : ''}</section>`;
+}
+function conflictBlock() {
+  const cf = conflicts(); if (!cf.length) return '';
+  return `<section class="blk block-need"><h2>Conflicts · ${cf.length}</h2>${cf.map(c => `<p class="need"><span class="mono">${c.a} ↔ ${c.b}</span><br>${esc(c.text)}<br><span class="hint">Reject or change one of them above to resolve.</span></p>`).join('')}</section>`;
+}
+function dirCard(x) {
+  const sel = selDir === x.id, open = openDirs.has(x.id), col = (x.tokens && x.tokens.color) || {};
+  return `<article class="dir ${sel ? 'sel' : ''}"><div class="stage">${miniPreview(Object.assign({title: S.project.name}, x.preview))}</div>` +
+    `<div class="dir-top"><span class="mono hint">${x.id}</span><h3>${esc(x.name)}</h3>${sel ? '<span class="pill s-CONFIRMED">Selected</span>' : ''}</div><p>${esc(x.tagline)}</p>` +
+    (open ? `<div class="detail"><p>${esc(x.fit)}</p><div class="swatchrow" aria-label="Palette">${['bg','surface','primary','text'].map(k => col[k] ? `<i style="background:${esc(col[k])}" title="${k} ${esc(col[k])}"></i>` : '').join('')}</div>` +
+      `<dl>${Object.entries(x.foundation).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl><p><b>Trade-off:</b> ${esc(x.tradeoffs)}</p></div>` : '') +
+    `<div class="row"><button type="button" class="btn ${sel ? '' : 'primary'}" data-a="select-dir" data-id="${x.id}" aria-pressed="${sel}">${sel ? 'Selected' : 'Select direction'}</button>` +
+    `<button type="button" class="btn" data-a="toggle-dir" data-id="${x.id}" aria-expanded="${open}">${open ? 'Hide details' : 'Explore direction'}</button></div></article>`;
+}
+function directionsBlock() {
+  return `<section class="blk"><h2>Design directions</h2><div class="dirs">${S.directions.map(dirCard).join('')}</div></section>`;
+}
+function foundationBlock() {
+  const x = S.directions.find(d => d.id === selDir);
+  return `<section class="blk"><h2>Foundation${x ? ' · ' + esc(x.name) : ''}</h2>` +
+    (x ? `<table class="found">${Object.entries(x.foundation).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : '<p class="hint">Select a direction to see its foundation.</p>') + '</section>';
+}
+function riskBlock() {
+  const rs = S.risks || [], as = S.assumptions || [];
+  if (!rs.length && !as.length) return '';
+  return `<section class="blk"><h2>Risks &amp; assumptions</h2>` +
+    rs.map(r => `<div class="risk"><span class="pill ${r.severity === 'high' ? 's-REJECTED' : r.severity === 'low' ? 's-PROPOSED' : 's-NEEDS_INPUT'}">${esc(r.severity || 'med')}</span><span>${esc(r.text)}</span></div>`).join('') +
+    as.map(a => `<div class="risk"><span class="pill s-INFERRED">assumed</span><span>${esc(a.text)}</span></div>`).join('') + '</section>';
+}
+function approvalRail() {
+  const bl = blockers(), c = counts(), unrev = c.INFERRED + c.PROPOSED;
+  return `<div class="gate ${result && result.action === 'approve_project_gate' ? 'ok' : ''}"><div class="eyebrow">Project gate</div>` +
+    `<div class="state">${result && result.action === 'approve_project_gate' ? 'APPROVAL SUBMITTED' : '⚠ NOT APPROVED'}</div>` +
+    `<p class="fine">${result && result.action === 'approve_project_gate' ? 'Not recorded until Claude validates and applies it.' : 'Approving authorises the design direction only, not implementation.'}</p>` +
+    (bl.length ? `<ul>${bl.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : '') +
+    `<label class="hint" for="notes">Notes for Claude (optional)</label><textarea id="notes" placeholder="Anything to add or change">${esc(notes)}</textarea>` +
+    `<div class="btns"><button type="button" class="btn primary" data-a="ask-approve" ${bl.length ? 'disabled' : ''}>Approve Project Gate</button>` +
+    `<button type="button" class="btn" data-a="submit" data-act="request_changes">Request Changes</button>` +
+    `<button type="button" class="btn" data-a="submit" data-act="explore_alternative">Explore Alternative</button></div>` +
+    (confirming ? `<div class="confirm"><span>Approve <b>${esc(dirName(selDir))}</b> for <b>${esc(S.project.name)}</b>?` +
+      (unrev ? ` ${unrev} inferred/proposed decision${unrev > 1 ? 's' : ''} will be confirmed by approving.` : '') + ` Implementation stays locked until the security gate passes.</span>` +
+      `<div class="row"><button type="button" class="btn primary sm" data-a="submit" data-act="approve_project_gate">Yes, approve</button><button type="button" class="btn sm" data-a="cancel-approve">Cancel</button></div></div>` : '') +
+    (result ? resultPanel(result, {title: {approve_project_gate: 'Approval ready', request_changes: 'Change request ready', explore_alternative: 'Alternative request ready'}[result.action], lead: 'Copy this and paste it back into the chat with Claude, or download it.', filename: 'gate-response.json'}) : '') + '</div>';
+}
+
+function render() {
+  const c = counts();
+  $('#app').innerHTML = header(c, readiness(c)) + reopenBanner() +
+    `<div class="layout"><div>${strategyBlock()}${intentBlock()}${characterBlock()}${needBlock()}${conflictBlock()}${directionsBlock()}${foundationBlock()}${decisionsBlock()}${riskBlock()}</div><aside class="rail">${approvalRail()}</aside></div>`;
+  if (editing) { const t = $('#ed-' + editing); if (t) t.focus(); }
+}
+
+/* ---------- actions ---------- */
+function setEdit(id, patch) { edits[id] = Object.assign({}, edits[id] || {}, patch); result = null; confirming = false; persist(); }
+function buildResponse(action) {
+  const changes = [];
+  Object.entries(edits).forEach(([id, e]) => {
+    const base = S.decisions.find(d => d.id === id); if (!base) return;
+    if (e.status !== base.status || (e.value != null && e.value !== base.value)) {
+      const ch = {id, status: e.status, value: e.value != null ? e.value : base.value};
+      if (e.choice) ch.choice = e.choice; changes.push(ch);
+    }
+  });
+  return {schema: 'opskeep.project-gate/response@1', project: S.project.slug, base_hash: H, action, selected_direction: selDir, changes, notes: notes.trim(), submitted_at: new Date().toISOString()};
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-a]'); if (!t) return;
+  const a = t.dataset.a, id = t.dataset.id;
+  if (a === 'copy') return copyResult();
+  if (a === 'download') return downloadResult(t.dataset.f);
+  if (a === 'confirm') setEdit(id, {status: 'CONFIRMED'});
+  else if (a === 'reject') setEdit(id, {status: 'REJECTED'});
+  else if (a === 'reset') { delete edits[id]; result = null; persist(); }
+  else if (a === 'edit') editing = id;
+  else if (a === 'cancel-edit') editing = null;
+  else if (a === 'save-edit') { const v = $('#ed-' + id).value.trim(); if (v) setEdit(id, {status: 'CONFIRMED', value: v}); editing = null; }
+  else if (a === 'save-free') { const v = $('#ed-' + id).value.trim(); if (!v) return; setEdit(id, {status: 'CONFIRMED', value: v}); }
+  else if (a === 'choose') { setEdit(id, {status: 'CONFIRMED', value: t.dataset.l, choice: t.dataset.v}); editing = null; }
+  else if (a === 'select-dir') { selDir = id; result = null; confirming = false; persist(); }
+  else if (a === 'toggle-dir') { openDirs.has(id) ? openDirs.delete(id) : openDirs.add(id); }
+  else if (a === 'ask-approve') confirming = true;
+  else if (a === 'cancel-approve') confirming = false;
+  else if (a === 'submit') { if (t.dataset.act === 'approve_project_gate' && blockers().length) return; confirming = false; result = buildResponse(t.dataset.act); }
+  else return;
+  render();
+  if (result && (a === 'submit')) { const r = $('#result-json'); if (r) r.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'notes') { notes = e.target.value; result = null; persist(); } });
+render();
+</script>
+</body>
+</html>

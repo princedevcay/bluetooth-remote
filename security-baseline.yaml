@@ -1,0 +1,759 @@
+schema_version: "2.3"
+baseline_version: "0.1.0"
+record_digest: "66207c2942472256be02e5861f84ebaa09f56aff64867f228aec63b4b1fff5db"
+project:
+  id: "PRJ-BTREMOTE-001"
+  name: "Bluetooth Remote"
+  purpose: "Native phone app (Android and iPhone) that controls Caleb's Mac and Windows laptops through a menu bar / tray companion, over Bluetooth Low Energy with same-network Wi-Fi fallback. Personal tool; no cloud, no accounts."
+  owner: "Caleb (princecaleb.dev)"
+  executive_sponsor: "Caleb (sole owner of princecaleb.dev)"
+  intake:
+    constraint:
+      statement: "I cannot do simple things on my laptop (pause, volume, slides, lock) unless I walk back to it."
+      evidence: "Owner's own day-to-day experience (stated in the brief, 2026-11-29); no measured data. Recorded as an assumption."
+    forces:
+      push: "Getting up and walking to the laptop to pause, change volume or move a slide."
+      pull: "Do it from the phone already in my hand."
+      anxiety: "Someone else nearby taking control of the laptop; the connection dropping mid-use."
+      habit: "Walking back to the laptop, or using a separate clicker for slides."
+    existing_assets:
+      - "Bluetooth built into the phone and the laptop"
+      - "The laptop's own media, volume and lock shortcuts, which the companion can trigger"
+      - "Desktop app experience from Pulp Screen and the PDF editor"
+    bet:
+      belief: "a phone remote is quicker than walking back to the laptop"
+      wager: "a few weeks of build effort, and accepting a new way into the laptop that must be locked to one phone"
+      expected_outcome: "I control media, slides and lock from anywhere in the room"
+      leading_indicator: "how often I use the remote instead of getting up (time saved)"
+    outcomes:
+      - "I no longer walk back to the laptop for pause, volume, slides or lock"
+      - "Only my own phone can control the laptop"
+    rejected_options:
+      - {option: "Rely on Bluetooth's own pairing as the security", reason: "iPhone apps cannot control BLE bonding and 'Just Works' pairing has no protection against a nearby attacker, so the app adds its own authenticated encryption on top"}
+      - {option: "Let the phone send shell commands or free-form scripts", reason: "Turns a remote into remote code execution on a laptop that holds client credentials; commands are a fixed allow-list instead"}
+      - {option: "Relay through a cloud server for range", reason: "Adds internet exposure, an account system and running cost to a tool that only needs to work in one room"}
+      - {option: "Pocket Console look (project gate direction B)", reason: "Owner chose the friendly, elevated look"}
+      - {option: "One Screen layout (project gate direction C)", reason: "Breaks down once touchpad and more controls are added"}
+  regulatory_context:
+    - regime: "Ghana Data Protection Act, 2012 (Act 843)"
+      status: "NOT_APPLICABLE"
+      notes: "Proposed for owner confirmation: personal tool on the owner's own devices; no third party's personal data is collected or sent anywhere. Re-assess if it is ever given or sold to others."
+    - regime: "Apple App Store and Google Play distribution rules"
+      status: "NOT_APPLICABLE"
+      notes: "Proposed for owner confirmation: not distributed through stores; installed directly on the owner's phones. Re-assess if published."
+    - regime: "Radio equipment type approval (Ghana NCA)"
+      status: "NOT_APPLICABLE"
+      notes: "Proposed for owner confirmation: uses only the certified Bluetooth and Wi-Fi radios built into existing phones and laptops; no new hardware."
+    - regime: "Client contracts covering data on the owner's laptop"
+      status: "APPLICABLE"
+      notes: "The laptop holds client keys and code (Opskeep, client sites). Any compromise of the laptop through this tool could breach those duties; this is why the tier is HIGH."
+risk:
+  tier: "HIGH"
+  mode: "FULL"
+  rationale:
+    - "The laptop companion can type, move the mouse, open apps, receive files and shut the machine down: compromise equals full control of the laptop"
+    - "The laptop is the owner's work machine holding client credentials and code, so impact is severe even though there is one user"
+    - "Attack surface is anyone within Bluetooth range plus anyone on the same Wi-Fi network (church, cafe, client office)"
+    - "No cloud, accounts, payments or personal data of others keeps it from CRITICAL"
+  likely_production_tier: "HIGH"
+  assurance:
+    asvs_level: "L2"
+    slsa_build_level: 1
+    slsa_source_level: 1
+    deviation_reason: "Personal tool, not distributed. Windows builds must be made on the Windows PC and iPhone builds in local Xcode, and GitHub Actions is currently blocked by billing on this account, so no hosted build platform (SLSA build L2) yet. Branch protection is not available for private repositories on GitHub Free, so SLSA source L3 cannot be enforced (see DEC-001). Compensated by local release gate, SBOM, checksums and the single-owner review. Must be re-assessed before anyone other than the owner installs it."
+lifecycle:
+  status: "APPROVED"
+  production_posture: "ELIGIBLE_WHEN_APPROVED"
+  spike_expires_at: null
+  development_lock: "UNLOCKED"
+  deployment_lock: "LOCKED"
+classification_levels: [PUBLIC, INTERNAL, CONFIDENTIAL, SENSITIVE, RESTRICTED]
+assets:
+  - id: "AST-001"
+    name: "Control of the laptop (input injection, app launch, power, file drop)"
+    classification: "RESTRICTED"
+    owner: "Caleb"
+    retention: "Not stored; a capability that exists while the companion runs"
+  - id: "AST-002"
+    name: "Data on the laptop (client credentials, code, documents)"
+    classification: "RESTRICTED"
+    owner: "Caleb"
+    retention: "Outside this project; never read or sent by the companion"
+  - id: "AST-003"
+    name: "Device identity keys and pairing records"
+    classification: "RESTRICTED"
+    owner: "Caleb"
+    retention: "Until unpaired; deleted on unpair or uninstall"
+  - id: "AST-004"
+    name: "Typed text and pointer input in transit (may include passwords)"
+    classification: "SENSITIVE"
+    owner: "Caleb"
+    retention: "Never stored or logged; exists only in transit"
+  - id: "AST-005"
+    name: "Files sent from phone to laptop"
+    classification: "CONFIDENTIAL"
+    owner: "Caleb"
+    retention: "Kept in the laptop inbox folder until the owner deletes them"
+  - id: "AST-006"
+    name: "Companion audit log"
+    classification: "INTERNAL"
+    owner: "Caleb"
+    retention: "30 days, local only, rotated"
+  - id: "AST-007"
+    name: "Code-signing and Android keystore keys"
+    classification: "RESTRICTED"
+    owner: "Caleb"
+    retention: "Kept outside the repository in the OS keychain / password manager"
+components:
+  - id: "CMP-001"
+    name: "Phone app (Android and iPhone)"
+    exposure: "PRIVATE"
+    provider: "Owner's phones; installed directly, not from a store"
+  - id: "CMP-002"
+    name: "Mac companion (menu bar program, BLE peripheral, LAN listener)"
+    exposure: "PRIVATE"
+    provider: "Owner's Intel MacBook"
+  - id: "CMP-003"
+    name: "Windows companion (tray program, BLE peripheral, LAN listener)"
+    exposure: "PRIVATE"
+    provider: "Owner's Windows PC/laptop"
+  - id: "CMP-004"
+    name: "Bluetooth LE link (GATT service)"
+    exposure: "INTERNAL"
+    provider: "Radio, reachable by anyone within range"
+  - id: "CMP-005"
+    name: "Wi-Fi fallback link (TCP on the local network)"
+    exposure: "INTERNAL"
+    provider: "Whatever Wi-Fi network both devices are on"
+  - id: "CMP-006"
+    name: "Source repository and checks"
+    exposure: "THIRD_PARTY"
+    provider: "GitHub (princedevcay), visibility per DEC-001"
+  - id: "CMP-007"
+    name: "Local build machines (MacBook for Mac, Android, iPhone; Windows PC for Windows)"
+    exposure: "PRIVATE"
+    provider: "Owner's machines"
+trust_boundaries:
+  - id: "TB-001"
+    name: "Radio (anyone in Bluetooth range) to companion"
+    from: "NEARBY_RADIO"
+    to: ["CMP-004", "CMP-002", "CMP-003"]
+  - id: "TB-002"
+    name: "Local network (anyone on the same Wi-Fi) to companion"
+    from: "LOCAL_NETWORK"
+    to: ["CMP-005", "CMP-002", "CMP-003"]
+  - id: "TB-003"
+    name: "Companion process to operating system input, apps and power"
+    from: "CMP-002"
+    to: ["CMP-003"]
+  - id: "TB-004"
+    name: "Source and dependencies to built apps"
+    from: "CMP-006"
+    to: ["CMP-007", "CMP-001", "CMP-002", "CMP-003"]
+data_flows:
+  - id: "FLW-001"
+    name: "Pairing: key exchange confirmed by a 6-digit code"
+    origin: "Phone app"
+    processing: "X25519 exchange inside an authenticated handshake; owner compares/enters the code shown on the laptop; long-term public keys pinned on both sides"
+    destination: "Companion pairing store"
+    classification: "RESTRICTED"
+    retention: "Until unpaired"
+    boundaries: ["TB-001", "TB-002"]
+  - id: "FLW-002"
+    name: "Command (media, volume, slides, lock, brightness, power, open app)"
+    origin: "Phone app"
+    processing: "Encrypted, authenticated, counter-numbered message; schema-checked; matched to the allow-list and enabled groups; dispatched to the OS"
+    destination: "Laptop OS"
+    classification: "RESTRICTED"
+    retention: "Command type and result in audit log, 30 days"
+    boundaries: ["TB-001", "TB-002", "TB-003"]
+  - id: "FLW-003"
+    name: "Pointer and typed text"
+    origin: "Phone app"
+    processing: "Encrypted stream; key-combination allow-list; injected as input events"
+    destination: "Laptop OS"
+    classification: "SENSITIVE"
+    retention: "Never stored or logged"
+    boundaries: ["TB-001", "TB-002", "TB-003"]
+  - id: "FLW-004"
+    name: "File send"
+    origin: "Phone app"
+    processing: "Encrypted chunks; size limit; name sanitised; written to inbox folder with quarantine mark; never opened automatically"
+    destination: "Laptop inbox folder"
+    classification: "CONFIDENTIAL"
+    retention: "Until the owner deletes it"
+    boundaries: ["TB-001", "TB-002", "TB-003"]
+  - id: "FLW-005"
+    name: "Status back to phone (battery, now playing, result)"
+    origin: "Companion"
+    processing: "Encrypted response; minimal fields"
+    destination: "Phone app"
+    classification: "INTERNAL"
+    retention: "Not stored"
+    boundaries: ["TB-001", "TB-002"]
+identities:
+  - id: "ID-001"
+    name: "Owner (Caleb)"
+    type: "HUMAN"
+    authentication: "Physical access to the unlocked laptop and phone"
+    resources: ["CMP-001", "CMP-002", "CMP-003"]
+    permissions: ["pair and unpair phones", "enable or disable control groups", "pause or quit the remote"]
+    forbidden_actions: ["pair a phone without the code shown on the laptop", "enable groups from the phone"]
+    human_approval: "Pairing needs the code shown on the laptop"
+  - id: "ID-002"
+    name: "Paired phone app"
+    type: "WORKLOAD"
+    authentication: "Pinned Ed25519 device key proven in every session handshake"
+    resources: ["CMP-002", "CMP-003"]
+    permissions: ["send allow-listed commands in groups enabled on the laptop", "receive status"]
+    forbidden_actions: ["run shell commands or scripts", "read or list files on the laptop", "change companion settings or enabled groups", "pair another device", "open file:// or custom-scheme URLs", "launch apps not on the laptop's app list"]
+    human_approval: "Sleep and shut down need press-and-hold on the phone"
+  - id: "ID-003"
+    name: "Laptop companion process"
+    type: "WORKLOAD"
+    authentication: "Runs as the logged-in user; no elevated privileges"
+    resources: ["CMP-002", "CMP-003", "CMP-004", "CMP-005"]
+    permissions: ["inject input events (Accessibility / SendInput)", "media and volume keys", "lock, sleep, shut down", "launch apps on its list", "write to its inbox folder"]
+    forbidden_actions: ["make internet connections", "run as administrator/root", "read files outside its own data and inbox folders", "send laptop data to the phone beyond status fields"]
+    human_approval: "OS Accessibility / input permission granted by the owner"
+  - id: "ID-004"
+    name: "Release build (local)"
+    type: "WORKLOAD"
+    authentication: "Owner's logged-in build machine"
+    resources: ["CMP-006", "CMP-007"]
+    permissions: ["build, sign and package release artifacts"]
+    forbidden_actions: ["store signing keys in the repository", "release without the release gate passing"]
+    human_approval: "Owner runs the release command"
+threats:
+  - id: "THR-001"
+    component_ids: ["CMP-002", "CMP-003", "CMP-004", "CMP-005"]
+    scenario: "A nearby person or anyone on the same Wi-Fi connects to the companion and sends commands without being paired"
+    likelihood: "MEDIUM"
+    impact: "CRITICAL"
+    control_ids: ["CTL-AUTH-001", "CTL-AUTHZ-001", "CTL-API-001", "CTL-CFG-001"]
+    refs: ["OWASP-T10-2025:A07", "OWASP-T10-2025:A01", "ASVS-5.0:V6"]
+    residual_risk: "LOW"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-002"
+    component_ids: ["CMP-001", "CMP-002", "CMP-003", "CMP-004"]
+    scenario: "An attacker in range intercepts or hijacks pairing (man-in-the-middle) and gets their own key pinned"
+    likelihood: "LOW"
+    impact: "CRITICAL"
+    control_ids: ["CTL-AUTH-001", "CTL-CRY-001", "CTL-CFG-001"]
+    refs: ["OWASP-T10-2025:A07", "ASVS-5.0:V11"]
+    residual_risk: "LOW"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-003"
+    component_ids: ["CMP-004", "CMP-005"]
+    scenario: "Captured radio or network traffic is replayed or modified to repeat commands (for example shut down) or read typed passwords"
+    likelihood: "MEDIUM"
+    impact: "HIGH"
+    control_ids: ["CTL-CRY-001", "CTL-SES-001"]
+    refs: ["OWASP-T10-2025:A04", "ASVS-5.0:V12"]
+    residual_risk: "LOW"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-004"
+    component_ids: ["CMP-001"]
+    scenario: "The phone is lost, stolen or borrowed and used to control the laptop"
+    likelihood: "MEDIUM"
+    impact: "HIGH"
+    control_ids: ["CTL-AUTH-002", "CTL-REC-001", "CTL-SEC-001"]
+    refs: ["OWASP-T10-2025:A07"]
+    residual_risk: "MEDIUM"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-005"
+    component_ids: ["CMP-002", "CMP-003"]
+    scenario: "Typing and key combinations are abused (by an attacker with the phone or a compromised app) to open a terminal and run commands on the laptop"
+    likelihood: "LOW"
+    impact: "CRITICAL"
+    control_ids: ["CTL-AUTHZ-001", "CTL-INP-002", "CTL-CFG-001", "CTL-LOG-001"]
+    refs: ["OWASP-T10-2025:A01", "OWASP-T10-2025:A05"]
+    residual_risk: "MEDIUM"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-006"
+    component_ids: ["CMP-002", "CMP-003"]
+    scenario: "A malformed or oversized message crashes the companion or exploits a parser bug before authentication"
+    likelihood: "MEDIUM"
+    impact: "HIGH"
+    control_ids: ["CTL-INP-001", "CTL-API-001", "CTL-ERR-001"]
+    refs: ["OWASP-T10-2025:A05", "OWASP-T10-2025:A10", "CISA-SBD:REDUCE-VULN-CLASSES"]
+    residual_risk: "LOW"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-007"
+    component_ids: ["CMP-002", "CMP-003"]
+    scenario: "A sent file uses path traversal, overwrites files, fills the disk, or runs automatically"
+    likelihood: "LOW"
+    impact: "HIGH"
+    control_ids: ["CTL-FILE-001"]
+    refs: ["ASVS-5.0:V5"]
+    residual_risk: "LOW"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-008"
+    component_ids: ["CMP-002", "CMP-003"]
+    scenario: "Open app / open link is abused to launch arbitrary programs, file:// paths or custom URL schemes"
+    likelihood: "LOW"
+    impact: "HIGH"
+    control_ids: ["CTL-AUTHZ-001", "CTL-INP-001"]
+    refs: ["OWASP-T10-2025:A01", "OWASP-T10-2025:A05"]
+    residual_risk: "LOW"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-009"
+    component_ids: ["CMP-001", "CMP-002", "CMP-003"]
+    scenario: "Sleep or shut down fires by accident or late (after a reconnect) and unsaved work is lost"
+    likelihood: "MEDIUM"
+    impact: "MEDIUM"
+    control_ids: ["CTL-ERR-001", "CTL-SES-001", "CTL-FE-001"]
+    refs: ["OWASP-T10-2025:A10"]
+    residual_risk: "LOW"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-010"
+    component_ids: ["CMP-005"]
+    scenario: "The Wi-Fi listener is exposed on public or shared networks (church, cafe, client office) and probed or flooded"
+    likelihood: "MEDIUM"
+    impact: "MEDIUM"
+    control_ids: ["CTL-CFG-001", "CTL-API-001"]
+    refs: ["OWASP-T10-2025:A02"]
+    residual_risk: "LOW"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-011"
+    component_ids: ["CMP-006", "CMP-007", "CMP-002", "CMP-003"]
+    scenario: "A compromised or typosquatted dependency ships inside a companion that holds Accessibility permission"
+    likelihood: "LOW"
+    impact: "CRITICAL"
+    control_ids: ["CTL-SC-001", "CTL-SC-002", "CTL-DEP-001"]
+    refs: ["OWASP-T10-2025:A03", "OWASP-T10-2025:A08", "SSDF-1.1:PW.4"]
+    residual_risk: "MEDIUM"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-012"
+    component_ids: ["CMP-006", "CMP-007"]
+    scenario: "Private device keys, signing keys or keystore passwords leak through the repository, logs or app bundle"
+    likelihood: "LOW"
+    impact: "HIGH"
+    control_ids: ["CTL-SEC-001", "CTL-SC-001"]
+    refs: ["OWASP-T10-2025:A02"]
+    residual_risk: "LOW"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-013"
+    component_ids: ["CMP-002", "CMP-007"]
+    scenario: "Development happens on the real work laptop, so a half-built companion with Accessibility permission is left running and reachable"
+    likelihood: "MEDIUM"
+    impact: "HIGH"
+    control_ids: ["CTL-CFG-002", "CTL-GOV-001"]
+    refs: ["SSDF-1.1:PO.5"]
+    residual_risk: "MEDIUM"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-014"
+    component_ids: ["CMP-001", "CMP-002", "CMP-003"]
+    scenario: "Logs, crash reports or analytics capture typed text (for example passwords typed remotely) or file contents"
+    likelihood: "MEDIUM"
+    impact: "HIGH"
+    control_ids: ["CTL-LOG-001", "CTL-DATA-001"]
+    refs: ["OWASP-T10-2025:A09", "ASVS-5.0:V14"]
+    residual_risk: "LOW"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-015"
+    component_ids: ["CMP-001", "CMP-002", "CMP-003"]
+    scenario: "A vulnerability in a dependency or the protocol goes unnoticed and unpatched"
+    likelihood: "MEDIUM"
+    impact: "HIGH"
+    control_ids: ["CTL-SC-001", "CTL-REC-001"]
+    refs: ["SSDF-1.1:RV.1", "SSDF-1.1:RV.2"]
+    residual_risk: "LOW"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-016"
+    component_ids: ["CMP-006"]
+    scenario: "Implementation or release proceeds from an unreviewed or weakened design"
+    likelihood: "MEDIUM"
+    impact: "HIGH"
+    control_ids: ["CTL-GOV-001", "CTL-DEP-001"]
+    refs: ["OWASP-T10-2025:A06", "SSDF-1.1:PW.2"]
+    residual_risk: "LOW"
+    owner: "Caleb"
+    status: "OPEN"
+  - id: "THR-017"
+    component_ids: ["CMP-001"]
+    scenario: "The phone app loads remote web content or exposes keys through client storage, letting a web attacker reach the command channel"
+    likelihood: "LOW"
+    impact: "HIGH"
+    control_ids: ["CTL-FE-001", "CTL-SEC-001"]
+    refs: ["ASVS-5.0:V3"]
+    residual_risk: "LOW"
+    owner: "Caleb"
+    status: "OPEN"
+controls:
+  - id: "CTL-GOV-001"
+    domain: "GOVERNANCE"
+    requirement: "No repository, scaffolding or code until the owner explicitly approves this baseline version; work stays inside the approved scope; any change to pairing, crypto, command set, Wi-Fi exposure or file handling is a material change needing re-approval"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "The validator with --require-approved and the protected digest passes before the first commit and fails on a weakened baseline"
+    refs: ["SSDF-1.1:PO.1", "SSDF-1.1:PW.2", "CISA-SBD:OWNERSHIP"]
+    evidence_ids: []
+  - id: "CTL-AUTH-001"
+    domain: "AUTH"
+    requirement: "Application-layer device authentication independent of Bluetooth bonding: each device has an Ed25519 identity key; pairing only while the owner has opened 'Pair a phone' on the laptop (2-minute window, one device at a time); pairing uses an authenticated key exchange confirmed by a 6-digit code derived from the handshake (short authentication string), so a man-in-the-middle produces a mismatch; after pairing only pinned keys can open a session; 5 failed handshakes in a minute pause the listener for 5 minutes"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "Tests show: unpaired device rejected; pairing refused outside the window; MITM simulation yields mismatched codes; wrong code fails; lockout after repeated failures"
+    refs: ["ASVS-5.0:V6", "OWASP-T10-2025:A07"]
+    evidence_ids: []
+  - id: "CTL-AUTH-002"
+    domain: "AUTH"
+    requirement: "The phone app requires the phone's own unlock (biometric or passcode via the OS) before sending input, power, open-app or file commands after it has been in the background for more than 5 minutes; the device key on the phone is stored as non-exportable and unusable while the phone is locked"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "On a locked or backgrounded phone, high-risk commands are refused until the OS unlock prompt succeeds"
+    refs: ["ASVS-5.0:V6"]
+    evidence_ids: []
+  - id: "CTL-AUTHZ-001"
+    domain: "AUTHZ"
+    requirement: "Default deny on the laptop: the companion accepts only a fixed enum of commands (no shell, no scripts, no file reads); command groups (media, slides, volume, lock, brightness, pointer, typing, power, open app, files) are enabled on the laptop, and pointer, typing, power, open-app and files start OFF until the owner turns them on; open-app takes an ID from a list the owner picks on the laptop, never a path; open-link accepts only https URLs; the phone cannot change any of these settings"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "Tests send every unknown command, disabled group, raw path, file:// and custom-scheme URL and see each refused and logged"
+    refs: ["ASVS-5.0:V8", "OWASP-T10-2025:A01"]
+    evidence_ids: []
+  - id: "CTL-SES-001"
+    domain: "SESSION"
+    requirement: "Each connection derives fresh session keys (forward secrecy); every message carries a strictly increasing counter and is rejected if repeated or out of order; sessions end on disconnect and after 15 minutes idle; commands are never queued while disconnected, and power commands older than 3 seconds are dropped"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "Replayed, reordered and delayed messages are rejected in tests; a reconnect never executes an earlier command"
+    refs: ["ASVS-5.0:V7"]
+    evidence_ids: []
+  - id: "CTL-CRY-001"
+    domain: "CRYPTO"
+    requirement: "Use a reviewed protocol and library, not custom crypto: a Noise-framework handshake (XX for pairing, KK once paired) with X25519, ChaCha20-Poly1305 and SHA-256/BLAKE2 via a maintained implementation (for example libsodium or a Noise library); OS CSPRNG only; same encrypted channel over BLE and Wi-Fi so neither link is trusted"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "Protocol test vectors pass; traffic capture over BLE and Wi-Fi shows only ciphertext; tampering with any byte closes the session"
+    refs: ["ASVS-5.0:V11", "ASVS-5.0:V12", "OWASP-T10-2025:A04"]
+    evidence_ids: []
+  - id: "CTL-INP-001"
+    domain: "INPUT"
+    requirement: "Every message is parsed against a strict, versioned binary schema with length limits before and after decryption (max 4 KB per command message); unknown fields or versions are rejected; parsing and dispatch code is written in memory-safe languages; URLs are parsed and checked against the https-only rule"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "A fuzz test runs the parser for at least 10 minutes per release with no crash; malformed and oversized messages are rejected"
+    refs: ["ASVS-5.0:V1", "ASVS-5.0:V2", "OWASP-T10-2025:A05"]
+    evidence_ids: []
+  - id: "CTL-INP-002"
+    domain: "INPUT"
+    requirement: "Typing sends text and a fixed list of special keys (Enter, Backspace, Tab, Esc, arrows, Space); key combinations are limited to an allow-list (copy, paste, undo, select all, app switch, slide keys); combinations that open terminals, run dialogs or system settings (for example Win+R, Cmd+Space) are not sent; typed text is capped at 1,000 characters per message"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "Tests confirm blocked combinations are rejected on both Mac and Windows"
+    refs: ["OWASP-T10-2025:A05"]
+    evidence_ids: []
+  - id: "CTL-API-001"
+    domain: "API"
+    requirement: "Rate limits on the companion: at most 1 handshake attempt per second per source, 60 commands per second for pointer, 10 per second for other commands; the BLE service and LAN listener drop connections that do not finish the handshake within 5 seconds; only one active phone session at a time"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "A flood test shows limits applied and the companion stays responsive"
+    refs: ["ASVS-5.0:V4"]
+    evidence_ids: []
+  - id: "CTL-FILE-001"
+    domain: "FILE"
+    requirement: "Received files go only to a dedicated inbox folder (~/Downloads/Bluetooth Remote); names are reduced to a safe base name (no separators, no '..', no reserved names), never overwrite (a suffix is added); 200 MB limit per file over Wi-Fi, 5 MB over Bluetooth; free-space check first; files get the macOS quarantine attribute / Windows Mark-of-the-Web and are never opened or executed automatically"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "Tests with traversal names, oversized files, duplicate names and executables show safe handling and quarantine marks"
+    refs: ["ASVS-5.0:V5"]
+    evidence_ids: []
+  - id: "CTL-FE-001"
+    domain: "FRONTEND"
+    requirement: "The phone app ships no WebView that loads remote content and no third-party analytics or ad SDKs; keys and pairing data never go in plain app storage; sleep and shut down are press-and-hold controls (PG-013)"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "Dependency review shows no analytics/ad SDK and no remote WebView; storage inspection on a test device shows no key material in plain files"
+    refs: ["ASVS-5.0:V3"]
+    evidence_ids: []
+  - id: "CTL-SEC-001"
+    domain: "SECRETS"
+    requirement: "Device private keys live in the platform keystore (Keychain on Mac/iPhone, Android Keystore, Windows DPAPI/Credential Manager) and never leave the device; signing keys and keystore passwords live outside the repository; secret scanning (gitleaks) runs before every push and in CI; nothing secret in logs or crash output"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "Secret scan passes and fails on a seeded test secret; keystore inspection shows keys are non-exportable where the platform allows"
+    refs: ["OWASP-T10-2025:A02", "SSDF-1.1:PO.5"]
+    evidence_ids: []
+  - id: "CTL-CFG-001"
+    domain: "CONFIG"
+    requirement: "Secure defaults: pairing mode off; Wi-Fi fallback listener off until a phone is paired, bound only to private (RFC 1918/link-local) interfaces, and paused automatically on networks the owner has not marked as trusted; high-risk groups off (CTL-AUTHZ-001); companion runs as the normal user, never as admin/root; visible menu bar/tray indicator whenever a phone is connected; one-click Pause remote"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "A fresh install exposes no listener and accepts no commands until paired; listener absent on an untrusted network"
+    refs: ["CISA-SBD:SECURE-DEFAULTS", "SSDF-1.1:PW.9", "ASVS-5.0:V13"]
+    evidence_ids: []
+  - id: "CTL-CFG-002"
+    domain: "CONFIG"
+    requirement: "Development builds of the companion are not login items, show a DEV badge, run only when started from the terminal, and use a separate pairing store; Accessibility/input permission is granted to the dev build only while testing input features and removed afterwards"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "Inspection of login items and System Settings shows no dev build persisting"
+    refs: ["SSDF-1.1:PO.5"]
+    evidence_ids: []
+  - id: "CTL-DATA-001"
+    domain: "DATA"
+    requirement: "Nothing leaves the owner's devices: no analytics, telemetry or crash upload; typed text, pointer data and file contents are never stored or logged; the audit log keeps only event type, group, result and time, 30 days; unpair or uninstall deletes pairing keys"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "Network inspection shows no outbound internet traffic from either app; log review shows no typed content"
+    refs: ["ASVS-5.0:V14"]
+    evidence_ids: []
+  - id: "CTL-ERR-001"
+    domain: "ERROR_HANDLING"
+    requirement: "Fail closed: any decrypt, counter or schema error closes the session; no partial commands; companion crashes restart cleanly without auto-enabling anything; errors shown to the phone are short codes with no internals; power commands need a second confirmation flag set only by the hold gesture"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "Fault-injection tests show sessions closed and no command executed on error"
+    refs: ["OWASP-T10-2025:A10", "ASVS-5.0:V16"]
+    evidence_ids: []
+  - id: "CTL-LOG-001"
+    domain: "LOGGING"
+    requirement: "The companion keeps a local audit log (pair, unpair, connect, disconnect, failed handshakes, group changes, power and open-app commands) and shows a notification when a phone connects, when a new pairing completes and when sleep/shut down is received"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "Each event appears in the log and the matching notifications fire in a test run"
+    refs: ["OWASP-T10-2025:A09", "ASVS-5.0:V16"]
+    evidence_ids: []
+  - id: "CTL-SC-001"
+    domain: "SUPPLY_CHAIN"
+    requirement: "Lockfiles committed for every package manager; dependency scan (osv-scanner) blocks HIGH and CRITICAL findings; minimal dependencies, BLE and crypto libraries chosen from maintained, widely used projects; new dependencies reviewed by name and publisher before adding (typosquatting check)"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "The scan fails on a seeded vulnerable test dependency and passes on the real tree"
+    refs: ["OWASP-T10-2025:A03", "SSDF-1.1:PW.4", "SSDF-1.1:RV.1"]
+    evidence_ids: []
+  - id: "CTL-SC-002"
+    domain: "SUPPLY_CHAIN"
+    requirement: "Every release produces a CycloneDX SBOM per app, SHA-256 checksums of every artifact and a release record (commit, builder machine, date) kept in the release archive"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "The release command refuses to finish without SBOMs and checksums"
+    refs: ["SSDF-1.1:PS.2", "SSDF-1.1:PS.3", "SLSA-1.2:BUILD-L1"]
+    evidence_ids: []
+  - id: "CTL-DEP-001"
+    domain: "DEPLOY"
+    requirement: "Releases are built only by the release command, which runs the baseline validator with --require-approved against the protected digest for the target, the tests and scans, then signs (ad-hoc or Developer ID per DEC-003) and packages; installs on the owner's devices only from those artifacts"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "The release command fails on an unapproved or modified baseline and on a failing test"
+    refs: ["SSDF-1.1:PS.1", "SSDF-1.1:PO.4"]
+    evidence_ids: []
+  - id: "CTL-REC-001"
+    domain: "RECOVERY"
+    requirement: "Kill switch and revocation: Pause remote and Quit in the menu stop all control immediately; Unpair on the laptop deletes the phone's pinned key so a lost phone is locked out; documented steps for a lost phone, a suspected compromise (quit, unpair, remove Accessibility permission, reinstall from a known-good release) and rollback to the previous release"
+    status: "PLANNED"
+    owner: "Caleb"
+    acceptance: "Rehearsal: after Unpair the old phone cannot connect; rollback to the previous release completes"
+    refs: ["SSDF-1.1:RV.3"]
+    evidence_ids: []
+  - id: "CTL-AI-001"
+    domain: "AI_AGENT"
+    requirement: "No AI model, agent or tool-calling exists in either app"
+    status: "NOT_APPLICABLE"
+    reason: "The apps send fixed commands only; there is no model, prompt, agent identity or retrieval store. Adding any AI feature is a material change."
+    owner: "Caleb"
+    acceptance: "Not applicable"
+    refs: []
+    evidence_ids: []
+gates:
+  - id: "GATE-001"
+    name: "Baseline approval gate"
+    stage: "PRE_IMPLEMENTATION"
+    blocking: true
+    control_ids: ["CTL-GOV-001", "CTL-CFG-002", "CTL-AI-001"]
+    required_evidence: ["EVD-001"]
+    status: "NOT_YET_BUILT"
+    evidence_ids: []
+  - id: "GATE-002"
+    name: "Pre-push and pull-request checks (secrets, dependencies, lint, unit tests)"
+    stage: "PULL_REQUEST"
+    blocking: true
+    control_ids: ["CTL-SC-001", "CTL-SEC-001", "CTL-INP-001", "CTL-INP-002", "CTL-FE-001", "CTL-DATA-001"]
+    required_evidence: ["EVD-002"]
+    status: "NOT_YET_BUILT"
+    evidence_ids: []
+  - id: "GATE-003"
+    name: "Protocol security test suite"
+    stage: "BUILD"
+    blocking: true
+    control_ids: ["CTL-AUTH-001", "CTL-AUTH-002", "CTL-AUTHZ-001", "CTL-SES-001", "CTL-CRY-001", "CTL-API-001", "CTL-FILE-001", "CTL-ERR-001", "CTL-CFG-001", "CTL-LOG-001"]
+    required_evidence: ["EVD-003"]
+    status: "NOT_YET_BUILT"
+    evidence_ids: []
+  - id: "GATE-004"
+    name: "Release gate"
+    stage: "PRE_DEPLOY"
+    blocking: true
+    control_ids: ["CTL-DEP-001", "CTL-SC-002", "CTL-REC-001"]
+    required_evidence: ["EVD-004"]
+    status: "NOT_YET_BUILT"
+    evidence_ids: []
+decisions:
+  - id: "DEC-001"
+    question: "Should the GitHub repository be public or private?"
+    owner: "Caleb"
+    required_decision: "Visibility, before the repository is created (Caleb's standing rule). Public repos get free branch protection (SLSA source L2/L3 becomes possible); private on GitHub Free does not."
+    blocks_approval: false
+    status: "OPEN"
+  - id: "DEC-002"
+    question: "Which stack for the phone app and the companions?"
+    owner: "Caleb"
+    required_decision: "Recommended: phone in React Native (Expo dev build, as Kingsline POS) with a native BLE module; companion core (protocol, crypto, dispatch) in Rust shared by Mac and Windows, with thin native shells (Swift for CoreBluetooth peripheral and menu bar; Rust windows crate for GATT server and tray). Any choice must stay memory-safe (CTL-INP-001)."
+    blocks_approval: false
+    status: "OPEN"
+  - id: "DEC-003"
+    question: "How are the apps signed for daily use?"
+    owner: "Caleb"
+    required_decision: "Free signing (iPhone builds expire every 7 days; Mac ad-hoc signing makes macOS ask for Accessibility again after each rebuild) or a paid Apple Developer membership. Needed before the production scope, not for development."
+    blocks_approval: false
+    status: "OPEN"
+  - id: "DEC-004"
+    question: "Which Wi-Fi networks count as trusted for the fallback listener?"
+    owner: "Caleb"
+    required_decision: "Recommended: home network only at first; add others (office, church) one by one from the companion menu."
+    blocks_approval: false
+    status: "OPEN"
+evidence:
+  - id: "EVD-001"
+    type: "OWNER_APPROVAL"
+    status: "PASSED"
+    observed_at: "2026-11-29T05:46:26Z"
+    observer: "Caleb (owner), recorded by Claude Code"
+    location: "Claude Code chat 2026-11-29: \"Approve baseline 0.1.0 for development\""
+  - id: "EVD-002"
+    type: "CI_RUN"
+    status: "NOT_YET_BUILT"
+    observed_at: null
+    observer: null
+    location: null
+  - id: "EVD-003"
+    type: "TEST_RESULT"
+    status: "NOT_YET_BUILT"
+    observed_at: null
+    observer: null
+    location: null
+  - id: "EVD-004"
+    type: "TEST_RESULT"
+    status: "NOT_YET_BUILT"
+    observed_at: null
+    observer: null
+    location: null
+monitoring:
+  handoff:
+    provider: "NONE"
+    owner: "Caleb"
+    configuration_status: "NOT_CONFIGURED"
+    baseline_version: "0.1.0"
+    record_digest: "66207c2942472256be02e5861f84ebaa09f56aff64867f228aec63b4b1fff5db"
+    environments: ["development", "production"]
+    handed_off_at: null
+    acknowledged_at: null
+  signals:
+    - id: "MON-001"
+      name: "Failed handshakes or pairing attempts"
+      source: "Companion audit log"
+      severity: "HIGH"
+      threshold: "Any failed handshake from an unknown key; lockout triggered"
+      route: "Desktop notification to Caleb"
+      runbook: "SECURITY.md#suspected-compromise"
+      status: "PLANNED"
+    - id: "MON-002"
+      name: "New phone paired or phone connected"
+      source: "Companion audit log"
+      severity: "MEDIUM"
+      threshold: "Every event"
+      route: "Desktop notification to Caleb"
+      runbook: "SECURITY.md#lost-phone"
+      status: "PLANNED"
+    - id: "MON-003"
+      name: "Power command received"
+      source: "Companion audit log"
+      severity: "LOW"
+      threshold: "Every sleep or shut down"
+      route: "Desktop notification to Caleb"
+      runbook: "SECURITY.md#unexpected-commands"
+      status: "PLANNED"
+    - id: "MON-004"
+      name: "New advisory for a dependency"
+      source: "osv-scanner run before each release and weekly"
+      severity: "HIGH"
+      threshold: "Any HIGH or CRITICAL advisory"
+      route: "Caleb"
+      runbook: "SECURITY.md#vulnerabilities"
+      status: "PLANNED"
+recovery:
+  owner: "Caleb"
+  backup: {status: "NOT_APPLICABLE", reason: "No user data is kept; source is in git and releases are archived; pairing is redone rather than restored", details: ""}
+  restore: {status: "PLANNED", details: "Reinstall the last known-good release from the release archive and pair again"}
+  rollback: {status: "PLANNED", details: "Keep the previous two releases per platform; reinstall the previous one"}
+  incident_response: {status: "PLANNED", details: "Pause or quit the companion, unpair all phones, remove Accessibility/input permission, check the audit log, rotate device keys by re-pairing, reinstall from a known-good release, record root cause"}
+supply_chain:
+  sbom:
+    required: true
+    format: "CYCLONEDX"
+    status: "PLANNED"
+    reason: ""
+  provenance:
+    status: "PLANNED"
+    details: "SLSA build L1: release record per artifact (commit, builder machine, date, checksums, SBOM) produced by the local release command; hosted builds deferred (see risk.assurance.deviation_reason)"
+  dependency_policy:
+    lockfile_required: true
+    update_automation: "Dependabot (or Renovate) weekly update pull requests; reviewed before merge"
+    vulnerability_gate_severity: "HIGH"
+  vulnerability_management:
+    status: "PLANNED"
+    remediation_sla_days: 14
+    disclosure: "Personal tool; issues found by the owner are tracked in the repository's issues (private if DEC-001 is private). A SECURITY.md reporting address is added if the repo is public."
+    support_policy: "Latest release only; supported while the owner uses it"
+    monitoring_sources: "osv-scanner in the release gate and weekly, Dependabot alerts, GitHub security advisories for the BLE and crypto libraries"
+    triage_method: "Anything reachable from the BLE/Wi-Fi listener before authentication is fixed first; then by CVSS and whether the affected code is in the companion"
+    root_cause_practice: "Short written note per security bug or incident in the repository (what failed, why, which control or test was missing) and a regression test added"
+    details: ""
+capabilities:
+  handles_files: true
+  uses_self_contained_tokens: false
+  uses_federated_login: false
+source:
+  repository: "github.com/princedevcay/bluetooth-remote (visibility per DEC-001; not created yet)"
+  protected_branch: false
+  history_protected: false
+  required_checks: []
+  review_policy: "NONE"
+engineering:
+  toolchain_security: {status: "PLANNED", practice: "Pinned toolchain versions (rust-toolchain.toml, .nvmrc, Xcode version noted); GitHub tokens fine-grained and repo-scoped; no third-party CI actions unless pinned by commit SHA"}
+  dev_environment: {status: "PLANNED", practice: "FileVault and screen lock on the MacBook, BitLocker on the Windows PC; GitHub account with 2FA; signing keys in the keychain; dev companion rules in CTL-CFG-002"}
+  secure_coding: {status: "PLANNED", practice: "OWASP Mobile Application Security (MASVS) and ASVS L2 as the rubric; clippy with deny warnings for Rust; ESLint security rules for the phone app; no unsafe Rust outside reviewed FFI shims"}
+  code_review: {status: "PLANNED", practice: "Owner self-review of every change against this baseline plus Claude Code review (/code-review) before merging; static analysis (clippy, CodeQL where available)"}
+  security_testing: {status: "PLANNED", practice: "Protocol test suite (GATE-003) with replay, MITM, tamper, flood and allow-list abuse cases; cargo-fuzz on the message parser; dependency scan; manual on-device tests per release"}
+  release_archive: {status: "PLANNED", practice: "Each release's artifacts, SBOMs, checksums and release record kept in release/archive (git-ignored) and backed up off the laptop; kept for at least the last 5 releases"}
+  data_integrity: {status: "PLANNED", practice: "Authenticated encryption on every message (tamper evident); strict schema parsing, no generic deserialization of untrusted data; release checksums verified before install"}
+  vulnerability_class_reduction: {status: "PLANNED", practice: "Memory-safe languages only (Rust, Swift, Kotlin, TypeScript); no shell invocation anywhere in the companion (removes command injection); fixed command enum removes injection through command strings"}
+  build_hardening: {status: "PLANNED", practice: "Rust release profile with overflow checks on and panic=abort; macOS hardened runtime; Android R8 minification with no debuggable release builds; iOS release builds without debugging entitlements"}
+  file_handling: {status: "PLANNED", practice: "CTL-FILE-001: inbox folder only, safe names, size limits, quarantine marks, never auto-open"}
+approval:
+  decision: "APPROVED"
+  approver: "Caleb (owner)"
+  approved_at: "2026-11-29T05:46:26Z"
+  baseline_version: "0.1.0"
+  record_digest: "66207c2942472256be02e5861f84ebaa09f56aff64867f228aec63b4b1fff5db"
+  scope: ["development:owner-devices-only"]
+  expires_at: null
+changes: []

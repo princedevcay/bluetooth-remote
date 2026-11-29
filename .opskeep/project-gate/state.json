@@ -1,0 +1,565 @@
+{
+  "schema": "opskeep.project-gate/state@1",
+  "project": {
+    "name": "Bluetooth Remote",
+    "slug": "bluetooth-remote",
+    "one_liner": "Phone app that controls basic things on my laptop over Bluetooth.",
+    "created": "2026-11-29"
+  },
+  "intent": [
+    {
+      "label": "Product",
+      "value": "Phone remote plus laptop companion"
+    },
+    {
+      "label": "Primary user",
+      "value": "Caleb (own use)"
+    },
+    {
+      "label": "Usage",
+      "value": "Quick commands while away from the laptop"
+    },
+    {
+      "label": "Primary job",
+      "value": "Pause, volume, slides, lock without walking back"
+    },
+    {
+      "label": "Platform",
+      "value": "Native phone app + laptop menu bar / tray program"
+    }
+  ],
+  "character": [
+    {
+      "trait": "Friendly",
+      "score": 85
+    },
+    {
+      "trait": "Quick",
+      "score": 95
+    },
+    {
+      "trait": "Minimal",
+      "score": 70
+    },
+    {
+      "trait": "Technical",
+      "score": 30
+    }
+  ],
+  "decisions": [
+    {
+      "id": "PG-001",
+      "area": "strategy",
+      "title": "Constraint",
+      "status": "CONFIRMED",
+      "confirmed_via": "interview",
+      "value": "I cannot do simple things on my laptop (pause, volume, slides, lock) unless I walk back to it.",
+      "rationale": "Confirmed in the workshop."
+    },
+    {
+      "id": "PG-002",
+      "area": "strategy",
+      "title": "The bet",
+      "status": "CONFIRMED",
+      "value": "A phone remote is quicker than walking back to the laptop; a few weeks of build; watch how often I use it instead of getting up.",
+      "rationale": "Not answered in the workshop; my proposal for a personal tool.",
+      "depends_on": [
+        "PG-001"
+      ],
+      "confirmed_via": "explicit"
+    },
+    {
+      "id": "PG-003",
+      "area": "project",
+      "title": "Personal tool first",
+      "status": "CONFIRMED",
+      "confirmed_via": "interview",
+      "value": "Built for my own phone and laptop. No store listing, accounts or onboarding for strangers in v1.",
+      "rationale": "Audience: just me."
+    },
+    {
+      "id": "PG-004",
+      "area": "project",
+      "title": "Native phone app plus laptop companion",
+      "status": "CONFIRMED",
+      "confirmed_via": "interview",
+      "value": "A native phone app, and a small companion program on the laptop that receives and runs the commands.",
+      "rationale": "Platform: native app. A laptop side is required for any Bluetooth remote."
+    },
+    {
+      "id": "PG-005",
+      "area": "project",
+      "title": "Phone platform",
+      "status": "CONFIRMED",
+      "question": "Which phone must the app run on first?",
+      "rationale": "iPhone limits apps to Bluetooth Low Energy and needs a Mac with Xcode to build; Android is simpler to sideload for personal use.",
+      "options": [
+        {
+          "value": "android",
+          "label": "Android",
+          "hint": "Sideload the APK, no store needed"
+        },
+        {
+          "value": "iphone",
+          "label": "iPhone",
+          "hint": "Built in Xcode on this Mac; free signing expires every 7 days"
+        },
+        {
+          "value": "both",
+          "label": "Both",
+          "hint": "One cross-platform app (for example React Native or Flutter)"
+        }
+      ],
+      "value": "Both",
+      "choice": "both",
+      "confirmed_via": "explicit"
+    },
+    {
+      "id": "PG-006",
+      "area": "project",
+      "title": "Laptop platform",
+      "status": "CONFIRMED",
+      "question": "Which laptop must it control first?",
+      "rationale": "Each system needs its own companion build; Windows builds are made on the Windows PC.",
+      "options": [
+        {
+          "value": "mac",
+          "label": "Mac",
+          "hint": "This Intel MacBook"
+        },
+        {
+          "value": "windows",
+          "label": "Windows",
+          "hint": "Built and tested on the Windows PC"
+        },
+        {
+          "value": "both",
+          "label": "Mac and Windows",
+          "hint": "Same companion, two builds"
+        }
+      ],
+      "value": "Mac and Windows",
+      "choice": "both",
+      "confirmed_via": "explicit"
+    },
+    {
+      "id": "PG-007",
+      "area": "project",
+      "title": "Controls in v1",
+      "status": "CONFIRMED",
+      "question": "Which controls go into the first version?",
+      "rationale": "Each control is a permission the laptop program needs, so the first version should hold only what you use.",
+      "options": [
+        {
+          "value": "basics",
+          "label": "Basics",
+          "hint": "Play/pause/next, volume and mute, slides next/back, lock, battery status"
+        },
+        {
+          "value": "basics_pointer",
+          "label": "Basics plus touchpad and typing",
+          "hint": "Adds mouse and keyboard control; needs accessibility permission on the laptop"
+        },
+        {
+          "value": "all",
+          "label": "Everything",
+          "hint": "Also sleep/shut down, brightness, open apps, send files"
+        }
+      ],
+      "value": "Everything",
+      "choice": "all",
+      "confirmed_via": "explicit"
+    },
+    {
+      "id": "PG-008",
+      "area": "ux",
+      "title": "Bluetooth first, Wi-Fi as backup",
+      "status": "CONFIRMED",
+      "confirmed_via": "interview",
+      "value": "Connects over Bluetooth Low Energy by default; falls back to the same Wi-Fi network when Bluetooth drops or is out of range.",
+      "rationale": "Answer: Bluetooth with Wi-Fi backup. BLE works on both Android and iPhone."
+    },
+    {
+      "id": "PG-009",
+      "area": "ux",
+      "title": "Menu bar / tray companion",
+      "status": "CONFIRMED",
+      "value": "The laptop program lives in the menu bar (Mac) or system tray (Windows), starts at login, shows which phone is connected and has a one-click Disconnect and Pause remote.",
+      "rationale": "It must be always on but stay out of the way.",
+      "depends_on": [
+        "PG-004"
+      ],
+      "confirmed_via": "explicit"
+    },
+    {
+      "id": "PG-010",
+      "area": "ux",
+      "title": "One-time pairing with a code",
+      "status": "CONFIRMED",
+      "value": "First connection shows a 6-digit code (or QR) on the laptop that you confirm on the phone; after that only that paired phone is accepted. Security details are set in the Elliot gate.",
+      "rationale": "Anyone nearby with Bluetooth must not be able to control the laptop.",
+      "depends_on": [
+        "PG-004"
+      ],
+      "confirmed_via": "explicit"
+    },
+    {
+      "id": "PG-011",
+      "area": "ux",
+      "title": "Big one-handed remote screen",
+      "status": "CONFIRMED",
+      "value": "Large buttons in thumb reach, haptic tap on every command, usable without looking closely.",
+      "rationale": "Used while moving around the room.",
+      "confirmed_via": "explicit"
+    },
+    {
+      "id": "PG-012",
+      "area": "screens",
+      "title": "Bottom tabs by mode",
+      "status": "CONFIRMED",
+      "value": "Bottom tabs for each group of controls (for example Media, Slides, Mouse), plus a small Settings screen for pairing.",
+      "rationale": "Keeps each mode a single uncluttered screen.",
+      "depends_on": [
+        "PG-007"
+      ],
+      "confirmed_via": "explicit"
+    },
+    {
+      "id": "PG-013",
+      "area": "ux",
+      "title": "Confirm only risky commands",
+      "status": "CONFIRMED",
+      "value": "Media, volume, slides and lock act instantly; sleep and shut down need press-and-hold. Every command shows a short result toast.",
+      "rationale": "Most commands are harmless; turning the laptop off is not.",
+      "depends_on": [
+        "PG-007"
+      ],
+      "confirmed_via": "explicit"
+    },
+    {
+      "id": "PG-014",
+      "area": "ux",
+      "title": "Connection status always visible",
+      "status": "CONFIRMED",
+      "value": "A status pill at the top (Connected via Bluetooth / Wi-Fi / Reconnecting) and automatic reconnect when the app opens.",
+      "rationale": "A remote that silently does nothing is the worst failure.",
+      "depends_on": [
+        "PG-008"
+      ],
+      "confirmed_via": "explicit"
+    },
+    {
+      "id": "PG-015",
+      "area": "users",
+      "title": "Main job: quick one-tap commands",
+      "status": "CONFIRMED",
+      "value": "Fire short commands quickly; no reading, searching or managing records.",
+      "rationale": "You left this to me; it follows from the constraint.",
+      "confirmed_via": "explicit"
+    },
+    {
+      "id": "PG-016",
+      "area": "visual",
+      "title": "Friendly, elevated, blue",
+      "status": "CONFIRMED",
+      "confirmed_via": "interview",
+      "value": "Friendly look, soft raised cards, blue accent.",
+      "rationale": "Picked in the workshop."
+    },
+    {
+      "id": "PG-017",
+      "area": "visual",
+      "title": "Theme follows the phone",
+      "status": "CONFIRMED",
+      "value": "Light and dark themes, following the phone's setting; dark is comfortable in dim rooms during slides.",
+      "rationale": "Theme not answered.",
+      "confirmed_via": "explicit"
+    },
+    {
+      "id": "PG-018",
+      "area": "accessibility",
+      "title": "WCAG 2.2 AA baseline",
+      "status": "CONFIRMED",
+      "value": "4.5:1 text contrast, 48px minimum touch targets, labelled buttons for screen readers, haptics as well as visuals.",
+      "rationale": "Always applies.",
+      "confirmed_via": "explicit"
+    }
+  ],
+  "conflicts": [],
+  "directions": [
+    {
+      "id": "A",
+      "name": "Friendly Remote",
+      "tagline": "Soft cards, big blue buttons, one tab per mode.",
+      "fit": "Matches what you picked: friendly, raised cards and blue. Easy to hit the right button while walking around.",
+      "tradeoffs": "Rounded cards take space, so each mode shows fewer buttons per screen.",
+      "preview": {
+        "nav": "tabs",
+        "density": 1,
+        "radius": 18,
+        "surface": "elevated",
+        "palette": {
+          "bg": "#f4f8ff",
+          "surface": "#ffffff",
+          "accent": "#2563eb",
+          "ink": "#1c2333",
+          "line": "#dbe6f7"
+        }
+      },
+      "foundation": {
+        "Theme": "Follows phone (light and dark)",
+        "Navigation": "Bottom tabs per mode",
+        "Content width": "Full phone width",
+        "Density": "Low, big targets",
+        "Corner radius": "18px",
+        "Typography": "Plus Jakarta Sans",
+        "Primary interaction": "Large tap buttons + touchpad area",
+        "Mobile strategy": "Phone only",
+        "Animation": "Gentle press feedback",
+        "Icons": "Phosphor"
+      },
+      "tokens": {
+        "color": {
+          "bg": "#f4f8ff",
+          "surface": "#ffffff",
+          "border": "#dbe6f7",
+          "text": "#1c2333",
+          "muted": "#556079",
+          "primary": "#2563eb",
+          "primary_contrast": "#ffffff",
+          "success": "#0f6a3b",
+          "warning": "#7a4700",
+          "danger": "#a11d12"
+        },
+        "color_dark": {
+          "bg": "#0f1420",
+          "surface": "#182033",
+          "border": "#2a3550",
+          "text": "#e8edf7",
+          "muted": "#9fabc4",
+          "primary": "#7aa7ff",
+          "primary_contrast": "#0a1224",
+          "success": "#66d19a",
+          "warning": "#f2c26b",
+          "danger": "#ff9d92"
+        },
+        "radius": {
+          "sm": 10,
+          "md": 18,
+          "lg": 28
+        },
+        "font": {
+          "sans": "Plus Jakarta Sans, system-ui, sans-serif",
+          "mono": "ui-monospace, Menlo, monospace"
+        },
+        "space": {
+          "unit": 4
+        },
+        "density": {
+          "button_height": 64
+        }
+      }
+    },
+    {
+      "id": "B",
+      "name": "Pocket Console",
+      "tagline": "Dark, flat and high contrast for dim rooms.",
+      "fit": "Best if you mostly use it during slides or films in the dark; no bright screen in your hand.",
+      "tradeoffs": "Less friendly than you asked for; dark-only feels heavy in daylight.",
+      "why_not": "You picked friendly and elevated, not a dark console look.",
+      "preview": {
+        "nav": "tabs",
+        "density": 2,
+        "radius": 8,
+        "surface": "flat",
+        "mono": true,
+        "palette": {
+          "bg": "#0f1216",
+          "surface": "#171b21",
+          "accent": "#4cc2ff",
+          "ink": "#e6e9ee",
+          "line": "#2a313a"
+        }
+      },
+      "foundation": {
+        "Theme": "Dark only",
+        "Navigation": "Bottom tabs per mode",
+        "Content width": "Full phone width",
+        "Density": "Medium",
+        "Corner radius": "8px",
+        "Typography": "IBM Plex Sans",
+        "Primary interaction": "Grid of square buttons",
+        "Mobile strategy": "Phone only",
+        "Animation": "Functional only",
+        "Icons": "Lucide"
+      },
+      "tokens": {
+        "color": {
+          "bg": "#0f1216",
+          "surface": "#171b21",
+          "border": "#2a313a",
+          "text": "#e6e9ee",
+          "muted": "#9aa3b2",
+          "primary": "#4cc2ff",
+          "primary_contrast": "#06121a",
+          "success": "#66d19a",
+          "warning": "#f2c26b",
+          "danger": "#ff9d92"
+        },
+        "radius": {
+          "sm": 4,
+          "md": 8,
+          "lg": 12
+        },
+        "font": {
+          "sans": "IBM Plex Sans, system-ui, sans-serif",
+          "mono": "ui-monospace, Menlo, monospace"
+        },
+        "space": {
+          "unit": 4
+        },
+        "density": {
+          "button_height": 56
+        }
+      }
+    },
+    {
+      "id": "C",
+      "name": "One Screen",
+      "tagline": "Everything on a single screen, no tabs.",
+      "fit": "Fastest if v1 stays at the basics: open the app and every button is already there.",
+      "tradeoffs": "Gets crowded once touchpad or typing are added; would need tabs later anyway.",
+      "why_not": "Breaks down as soon as touchpad or more controls are added.",
+      "preview": {
+        "nav": "none",
+        "density": 2,
+        "radius": 12,
+        "surface": "open",
+        "palette": {
+          "bg": "#ffffff",
+          "surface": "#f3f5f9",
+          "accent": "#1d4ed8",
+          "ink": "#111827",
+          "line": "#e2e6ee"
+        }
+      },
+      "foundation": {
+        "Theme": "Light first",
+        "Navigation": "None, single screen",
+        "Content width": "Full phone width",
+        "Density": "Medium",
+        "Corner radius": "12px",
+        "Typography": "Inter",
+        "Primary interaction": "Grouped buttons on one screen",
+        "Mobile strategy": "Phone only",
+        "Animation": "Minimal",
+        "Icons": "Lucide"
+      },
+      "tokens": {
+        "color": {
+          "bg": "#ffffff",
+          "surface": "#f3f5f9",
+          "border": "#e2e6ee",
+          "text": "#111827",
+          "muted": "#4b5563",
+          "primary": "#1d4ed8",
+          "primary_contrast": "#ffffff",
+          "success": "#0f6a3b",
+          "warning": "#7a4700",
+          "danger": "#a11d12"
+        },
+        "radius": {
+          "sm": 6,
+          "md": 12,
+          "lg": 18
+        },
+        "font": {
+          "sans": "Inter, system-ui, sans-serif",
+          "mono": "ui-monospace, Menlo, monospace"
+        },
+        "space": {
+          "unit": 4
+        },
+        "density": {
+          "button_height": 56
+        }
+      }
+    }
+  ],
+  "selected_direction": "A",
+  "risks": [
+    {
+      "id": "R-01",
+      "severity": "high",
+      "text": "A remote that runs commands on the laptop is an open door if pairing is weak; anyone nearby must be locked out. Elliot gate must cover this."
+    },
+    {
+      "id": "R-02",
+      "severity": "med",
+      "text": "iPhone allows only Bluetooth Low Energy, and the Mac and Windows BLE stacks behave differently; connection reliability needs early testing on the real devices."
+    },
+    {
+      "id": "R-03",
+      "severity": "med",
+      "text": "Touchpad and typing need accessibility permission on Mac (and input injection on Windows), which macOS asks for again after updates."
+    },
+    {
+      "id": "R-04",
+      "severity": "low",
+      "text": "Wi-Fi backup opens a network port on the laptop, so it must only accept the paired phone."
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "AS-01",
+      "text": "One phone paired to one laptop at a time in v1."
+    },
+    {
+      "id": "AS-02",
+      "text": "No cloud server or account: phone and laptop talk directly."
+    },
+    {
+      "id": "AS-03",
+      "text": "The laptop is awake and the companion is running when you want to control it (no wake from sleep in v1)."
+    }
+  ],
+  "gate": {
+    "status": "approved",
+    "history": [
+      {
+        "at": "2026-11-29T05:36:30Z",
+        "event": "approved",
+        "detail": "via dashboard"
+      }
+    ],
+    "approved_at": "2026-11-29T05:36:30Z",
+    "approval_method": "dashboard"
+  },
+  "strategy": {
+    "constraint": {
+      "statement": "I cannot do simple things on my laptop (pause, volume, slides, lock) unless I walk back to it.",
+      "evidence": ""
+    },
+    "forces": {
+      "push": "Getting up and walking to the laptop to pause, change volume or move a slide.",
+      "pull": "Do it from the phone already in my hand.",
+      "anxiety": "Someone else nearby taking control of the laptop; the connection dropping mid-use.",
+      "habit": "Walking back to the laptop, or using a separate clicker for slides."
+    },
+    "existing_assets": [
+      "Bluetooth built into the phone and the laptop",
+      "The laptop's own media, volume and lock shortcuts, which the companion can trigger",
+      "Desktop app experience from Pulp Screen and the PDF editor"
+    ],
+    "bet": {
+      "belief": "a phone remote is quicker than walking back to the laptop",
+      "wager": "a few weeks",
+      "expected_outcome": "I control media, slides and lock from anywhere in the room",
+      "leading_indicator": "how often I use the remote instead of getting up (time saved)"
+    },
+    "outcomes": [
+      "I no longer walk back to the laptop for pause, volume, slides or lock",
+      "Only my own phone can control the laptop"
+    ]
+  }
+}

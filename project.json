@@ -1,0 +1,5 @@
+{
+  "description": "Phone app that pairs with a laptop over Bluetooth and controls basic things on it, with a small companion program on the laptop. In the project gate.",
+  "tags": ["Bluetooth", "Mobile", "Desktop"],
+  "category": "Mobile"
+}
