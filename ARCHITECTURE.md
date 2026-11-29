@@ -60,10 +60,12 @@ The only interface is the phone-to-companion protocol: versioned binary messages
 | Decision ID | Decision | Rationale | Alternatives | Security impact | Status |
 |---|---|---|---|---|---|
 | DEC-001 | Public repo (Caleb, 2026-11-29): github.com/princedevcay/bluetooth-remote | Caleb decides visibility per project | Private | Branch protection and GitHub Actions are free, so SLSA source L2/L3 and hosted builds become possible; baseline record update waits for 0.2.0 | ANSWERED, baseline update pending |
-| DEC-002 | Stack | Recommended React Native phone app, Rust companion core with Swift and Windows shells | Flutter; Electron companion; two fully native companions | Memory safety, attack surface | OPEN |
+| DEC-002 | Stack (Caleb, 2026-11-29: "Go ahead" with the recommendation): Rust core shared by all platforms; Mac companion in Rust using AppKit/CoreGraphics bindings; React Native phone app calling the same Rust core | One protocol implementation everywhere | Flutter; Electron; separate native code per platform | Memory-safe, one crypto implementation | ANSWERED, baseline update pending |
 | DEC-003 | Signing for daily use | Free signing vs paid Apple Developer membership | Ad-hoc only | Accessibility permission stability, update trust | OPEN |
 | DEC-004 | Trusted Wi-Fi networks | Home only at first | All private networks | Exposure of LAN listener | OPEN |
 | (gate) | Own encryption over BLE and Wi-Fi | iPhone cannot control BLE bonding | Trust BLE pairing | Core protection | Proposed in baseline |
 | (gate) | Fixed command allow-list, no shell | Removes remote code execution | Free-form commands | Core protection | Proposed in baseline |
+
+CHG-001 (proposed): pairing by QR code with Noise IKpsk2 instead of a 6-digit matching code; see `docs/pairing-change.md`.
 
 Reassess this document and the baseline when: adding a command group, changing pairing or crypto, exposing anything beyond the local network, adding a second user or distributing the app, adding AI, or changing how releases are built.

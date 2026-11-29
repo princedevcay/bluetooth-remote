@@ -1,0 +1,28 @@
+[package]
+name = "btremote-companion-mac"
+description = "Bluetooth Remote laptop companion for macOS: receives commands from the paired phone and drives media, volume, slides and lock."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "btremote-companion"
+path = "src/main.rs"
+
+[features]
+# Development build: DEV badge, separate key store in a 0600 file, `trust` command for pinning a
+# test client by hand. Never enabled for releases (CTL-CFG-002).
+dev = []
+
+[dependencies]
+btremote-core = { path = "../core" }
+security-framework = "3.7.0"
+core-foundation = "0.10.1"
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGEvent", "CGEventTypes", "CGRemoteOperation", "CGEventSource"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSEvent", "NSGraphicsContext", "objc2-core-graphics"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSGeometry", "NSDate"] }
+libc = "0.2"
+
+[lints]
+workspace = true

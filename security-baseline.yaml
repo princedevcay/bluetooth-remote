@@ -1,6 +1,6 @@
 schema_version: "2.3"
-baseline_version: "0.1.0"
-record_digest: "66207c2942472256be02e5861f84ebaa09f56aff64867f228aec63b4b1fff5db"
+baseline_version: "0.2.0"
+record_digest: "0daddb7a655ceeacb8a1702c7fb574da4d3809aaec65abf1aad40f6011c35e61"
 project:
   id: "PRJ-BTREMOTE-001"
   name: "Bluetooth Remote"
@@ -29,6 +29,8 @@ project:
       - "I no longer walk back to the laptop for pause, volume, slides or lock"
       - "Only my own phone can control the laptop"
     rejected_options:
+      - {option: "Pairing by matching a 6-digit code derived from the handshake (baseline 0.1.0 wording)", reason: "Without a commitment step a nearby attacker can grind keys until both screens show the same code; replaced by CHG-001"}
+      - {option: "Pairing by scanning a QR code", reason: "Owner chose a typed code (2026-11-29); QR may return later as an extra option through its own change"}
       - {option: "Rely on Bluetooth's own pairing as the security", reason: "iPhone apps cannot control BLE bonding and 'Just Works' pairing has no protection against a nearby attacker, so the app adds its own authenticated encryption on top"}
       - {option: "Let the phone send shell commands or free-form scripts", reason: "Turns a remote into remote code execution on a laptop that holds client credentials; commands are a fixed allow-list instead"}
       - {option: "Relay through a cloud server for range", reason: "Adds internet exposure, an account system and running cost to a tool that only needs to work in one room"}
@@ -60,7 +62,7 @@ risk:
     asvs_level: "L2"
     slsa_build_level: 1
     slsa_source_level: 1
-    deviation_reason: "Personal tool, not distributed. Windows builds must be made on the Windows PC and iPhone builds in local Xcode, and GitHub Actions is currently blocked by billing on this account, so no hosted build platform (SLSA build L2) yet. Branch protection is not available for private repositories on GitHub Free, so SLSA source L3 cannot be enforced (see DEC-001). Compensated by local release gate, SBOM, checksums and the single-owner review. Must be re-assessed before anyone other than the owner installs it."
+    deviation_reason: "Personal tool, not distributed. Windows builds must be made on the Windows PC and iPhone builds in local Xcode, so releases are not built on a hosted platform (SLSA build L2). The repository is public (DEC-001), so GitHub Actions runs the checks and branch protection is available, but it is not switched on yet; SLSA source L2/L3 will be claimed only after the owner enables it and a CONFIG_INSPECTION evidence record shows it. Compensated by the local release gate, SBOM, checksums and single-owner review. Must be re-assessed before anyone other than the owner installs it."
 lifecycle:
   status: "APPROVED"
   production_posture: "ELIGIBLE_WHEN_APPROVED"
@@ -152,9 +154,9 @@ trust_boundaries:
     to: ["CMP-007", "CMP-001", "CMP-002", "CMP-003"]
 data_flows:
   - id: "FLW-001"
-    name: "Pairing: key exchange confirmed by a 6-digit code"
+    name: "Pairing: typed 6-digit code"
     origin: "Phone app"
-    processing: "X25519 exchange inside an authenticated handshake; owner compares/enters the code shown on the laptop; long-term public keys pinned on both sides"
+    processing: "Owner opens Pair a phone on the laptop, which shows a random 6-digit code; the owner types it on the phone; SPAKE2 (RFC 9382) over the code gives both sides a shared key only if the codes match; that key is the PSK of a Noise XXpsk3 handshake that exchanges static keys; both sides pin the other's static key only after the handshake succeeds"
     destination: "Companion pairing store"
     classification: "RESTRICTED"
     retention: "Until unpaired"
@@ -203,7 +205,7 @@ identities:
   - id: "ID-002"
     name: "Paired phone app"
     type: "WORKLOAD"
-    authentication: "Pinned Ed25519 device key proven in every session handshake"
+    authentication: "Pinned X25519 device key proven in every Noise KK session handshake"
     resources: ["CMP-002", "CMP-003"]
     permissions: ["send allow-listed commands in groups enabled on the laptop", "receive status"]
     forbidden_actions: ["run shell commands or scripts", "read or list files on the laptop", "change companion settings or enabled groups", "pair another device", "open file:// or custom-scheme URLs", "launch apps not on the laptop's app list"]
@@ -385,6 +387,16 @@ threats:
     residual_risk: "LOW"
     owner: "Caleb"
     status: "OPEN"
+  - id: "THR-018"
+    component_ids: ["CMP-002", "CMP-003", "CMP-004", "CMP-005"]
+    scenario: "Someone in range guesses the 6-digit pairing code while the owner has the pairing window open, or relays between the owner's phone and laptop during pairing"
+    likelihood: "LOW"
+    impact: "CRITICAL"
+    control_ids: ["CTL-AUTH-001", "CTL-CRY-001", "CTL-LOG-001"]
+    refs: ["OWASP-T10-2025:A07", "ASVS-5.0:V6"]
+    residual_risk: "LOW"
+    owner: "Caleb"
+    status: "OPEN"
   - id: "THR-017"
     component_ids: ["CMP-001"]
     scenario: "The phone app loads remote web content or exposes keys through client storage, letting a web attacker reach the command channel"
@@ -406,10 +418,10 @@ controls:
     evidence_ids: []
   - id: "CTL-AUTH-001"
     domain: "AUTH"
-    requirement: "Application-layer device authentication independent of Bluetooth bonding: each device has an Ed25519 identity key; pairing only while the owner has opened 'Pair a phone' on the laptop (2-minute window, one device at a time); pairing uses an authenticated key exchange confirmed by a 6-digit code derived from the handshake (short authentication string), so a man-in-the-middle produces a mismatch; after pairing only pinned keys can open a session; 5 failed handshakes in a minute pause the listener for 5 minutes"
+    requirement: "Application-layer device authentication independent of Bluetooth bonding: each device has an X25519 static key; pairing only while the owner has opened 'Pair a phone' on the laptop (2-minute window, one device, one attempt); the laptop shows a random 6-digit code from the OS CSPRNG that the owner types on the phone; SPAKE2 (RFC 9382, RustCrypto spake2) over the code, bound to fixed identities, yields a key used as the PSK of a Noise XXpsk3 handshake; a wrong code makes the handshake fail and closes the pairing window, so an attacker gets one online guess per window the owner opens; keys are pinned only after success; after pairing only pinned keys can open a session; 5 failed handshakes in a minute pause the listener for 5 minutes"
     status: "PLANNED"
     owner: "Caleb"
-    acceptance: "Tests show: unpaired device rejected; pairing refused outside the window; MITM simulation yields mismatched codes; wrong code fails; lockout after repeated failures"
+    acceptance: "Tests show: unpaired device rejected; pairing refused outside the window or after the window's one attempt; wrong code fails and closes the window; a man-in-the-middle relaying between phone and laptop cannot complete either side without the code; lockout after repeated failures"
     refs: ["ASVS-5.0:V6", "OWASP-T10-2025:A07"]
     evidence_ids: []
   - id: "CTL-AUTH-002"
@@ -438,7 +450,7 @@ controls:
     evidence_ids: []
   - id: "CTL-CRY-001"
     domain: "CRYPTO"
-    requirement: "Use a reviewed protocol and library, not custom crypto: a Noise-framework handshake (XX for pairing, KK once paired) with X25519, ChaCha20-Poly1305 and SHA-256/BLAKE2 via a maintained implementation (for example libsodium or a Noise library); OS CSPRNG only; same encrypted channel over BLE and Wi-Fi so neither link is trusted"
+    requirement: "Use reviewed protocols and maintained libraries, not custom crypto: SPAKE2 (RFC 9382) via RustCrypto spake2 for the pairing code, Noise XXpsk3 for pairing and Noise KK once paired via snow, with X25519, ChaCha20-Poly1305 and BLAKE2s; OS CSPRNG only; same encrypted channel over BLE and Wi-Fi so neither link is trusted"
     status: "PLANNED"
     owner: "Caleb"
     acceptance: "Protocol test vectors pass; traffic capture over BLE and Wi-Fi shows only ciphertext; tampering with any byte closes the session"
@@ -579,7 +591,7 @@ gates:
     stage: "PRE_IMPLEMENTATION"
     blocking: true
     control_ids: ["CTL-GOV-001", "CTL-CFG-002", "CTL-AI-001"]
-    required_evidence: ["EVD-001"]
+    required_evidence: ["EVD-005"]
     status: "NOT_YET_BUILT"
     evidence_ids: []
   - id: "GATE-002"
@@ -610,15 +622,15 @@ decisions:
   - id: "DEC-001"
     question: "Should the GitHub repository be public or private?"
     owner: "Caleb"
-    required_decision: "Visibility, before the repository is created (Caleb's standing rule). Public repos get free branch protection (SLSA source L2/L3 becomes possible); private on GitHub Free does not."
+    required_decision: "Decided by Caleb 2026-11-29: public, github.com/princedevcay/bluetooth-remote. Branch protection and GitHub Actions are available; branch protection not yet enabled."
     blocks_approval: false
-    status: "OPEN"
+    status: "DECIDED"
   - id: "DEC-002"
     question: "Which stack for the phone app and the companions?"
     owner: "Caleb"
-    required_decision: "Recommended: phone in React Native (Expo dev build, as Kingsline POS) with a native BLE module; companion core (protocol, crypto, dispatch) in Rust shared by Mac and Windows, with thin native shells (Swift for CoreBluetooth peripheral and menu bar; Rust windows crate for GATT server and tray). Any choice must stay memory-safe (CTL-INP-001)."
+    required_decision: "Decided by Caleb 2026-11-29 ('Go ahead' with the recommendation): Rust core (protocol, crypto, dispatch) shared by every platform; Mac companion in Rust using AppKit/CoreGraphics bindings; Windows companion in Rust; React Native phone app calling the same Rust core. Memory-safe languages only (CTL-INP-001)."
     blocks_approval: false
-    status: "OPEN"
+    status: "DECIDED"
   - id: "DEC-003"
     question: "How are the apps signed for daily use?"
     owner: "Caleb"
@@ -634,7 +646,7 @@ decisions:
 evidence:
   - id: "EVD-001"
     type: "OWNER_APPROVAL"
-    status: "PASSED"
+    status: "STALE"
     observed_at: "2026-11-29T05:46:26Z"
     observer: "Caleb (owner), recorded by Claude Code"
     location: "Claude Code chat 2026-11-29: \"Approve baseline 0.1.0 for development\""
@@ -656,13 +668,19 @@ evidence:
     observed_at: null
     observer: null
     location: null
+  - id: "EVD-005"
+    type: "OWNER_APPROVAL"
+    status: "PASSED"
+    observed_at: "2026-11-29T06:09:15Z"
+    observer: "Caleb (owner), recorded by Claude Code"
+    location: "Claude Code chat 2026-11-29: \"Approved\", in reply to \"Do you approve baseline 0.2.0 for development\""
 monitoring:
   handoff:
     provider: "NONE"
     owner: "Caleb"
     configuration_status: "NOT_CONFIGURED"
-    baseline_version: "0.1.0"
-    record_digest: "66207c2942472256be02e5861f84ebaa09f56aff64867f228aec63b4b1fff5db"
+    baseline_version: "0.2.0"
+    record_digest: "0daddb7a655ceeacb8a1702c7fb574da4d3809aaec65abf1aad40f6011c35e61"
     environments: ["development", "production"]
     handed_off_at: null
     acknowledged_at: null
@@ -732,7 +750,7 @@ capabilities:
   uses_self_contained_tokens: false
   uses_federated_login: false
 source:
-  repository: "github.com/princedevcay/bluetooth-remote (visibility per DEC-001; not created yet)"
+  repository: "github.com/princedevcay/bluetooth-remote (public)"
   protected_branch: false
   history_protected: false
   required_checks: []
@@ -751,9 +769,31 @@ engineering:
 approval:
   decision: "APPROVED"
   approver: "Caleb (owner)"
-  approved_at: "2026-11-29T05:46:26Z"
-  baseline_version: "0.1.0"
-  record_digest: "66207c2942472256be02e5861f84ebaa09f56aff64867f228aec63b4b1fff5db"
+  approved_at: "2026-11-29T06:09:15Z"
+  baseline_version: "0.2.0"
+  record_digest: "0daddb7a655ceeacb8a1702c7fb574da4d3809aaec65abf1aad40f6011c35e61"
   scope: ["development:owner-devices-only"]
   expires_at: null
-changes: []
+changes:
+  - id: "CHG-001"
+    type: "MODIFIED"
+    targets: ["CTL-AUTH-001", "CTL-CRY-001", "FLW-001"]
+    summary: "Pairing by a typed 6-digit code through SPAKE2 and Noise XXpsk3, instead of a 6-digit code derived from the handshake"
+    old_rule: "Pairing uses an authenticated key exchange confirmed by a 6-digit code derived from the handshake (short authentication string)"
+    new_rule: "The laptop shows a random 6-digit code; the owner types it on the phone; SPAKE2 over the code keys a Noise XXpsk3 handshake; one attempt per 2-minute window"
+    reason: "A short authentication string without a commitment step lets a nearby man-in-the-middle grind keys until both screens show the same code; fixing that would need custom cryptography. Owner chose a typed code over a QR code (2026-11-29)."
+    security_impact: "HIGH"
+    material: true
+    status: "ASSESSED"
+    raised_at: "2026-11-29"
+  - id: "CHG-002"
+    type: "MODIFIED"
+    targets: ["DEC-001", "DEC-002", "THR-018"]
+    summary: "Record the public repository and the chosen stack; add the pairing-code guessing threat"
+    old_rule: "DEC-001 and DEC-002 open"
+    new_rule: "DEC-001 public repository; DEC-002 Rust core with React Native phone app"
+    reason: "Owner decisions on 2026-11-29"
+    security_impact: "LOW"
+    material: false
+    status: "ASSESSED"
+    raised_at: "2026-11-29"

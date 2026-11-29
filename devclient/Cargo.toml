@@ -1,0 +1,17 @@
+[package]
+name = "btremote-devclient"
+description = "Development stand-in for the phone app: sends commands to a local companion over the encrypted session."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "btremote-devclient"
+path = "src/main.rs"
+
+[dependencies]
+btremote-core = { path = "../core" }
+
+[lints]
+workspace = true
